@@ -1,0 +1,29 @@
+# Dependencies / env
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Build / cache
+dist/
+build/
+.next/
+.cache/
+coverage/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Python
+__pycache__/
+.venv/
+venv/
+
+# Temp extracts
+_pdf_extract.txt

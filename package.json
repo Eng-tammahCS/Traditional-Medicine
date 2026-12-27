@@ -21,6 +21,7 @@
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",
     "db:generate": "pnpm --filter @traditional-medicine/api prisma:generate",
+    "db:setup": "pnpm db:generate && pnpm --filter @traditional-medicine/shared build && pnpm db:deploy && pnpm db:seed",
     "db:migrate": "pnpm --filter @traditional-medicine/api prisma:migrate",
     "db:deploy": "pnpm --filter @traditional-medicine/api prisma:deploy",
     "db:seed": "pnpm --filter @traditional-medicine/api prisma:seed",

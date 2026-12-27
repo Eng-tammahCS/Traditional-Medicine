@@ -1,155 +1,150 @@
-# منصة الطب الأصيل — Traditional Medicine Platform
+<div align="center">
+  <img src="./apps/web/src/app/icon.svg" width="68" height="68" alt="">
+  <h1 dir="rtl">منصة الطبّ الأصيل</h1>
+  <p dir="rtl"><strong>أرشيف عربي للمخطوطات والنباتات والخبرات التراثية</strong><br>ابحث في المواد المنشورة، وتتبّع مصادرها ومحاذيرها، وأدِر رحلة التوثيق من المسوّدة إلى النشر.</p>
+  <p>
+    <img alt="Node.js 24" src="https://img.shields.io/badge/Node.js-24-176750?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white">
+    <img alt="pnpm 11.10.0" src="https://img.shields.io/badge/pnpm-11.10.0-B36F13?style=flat-square&amp;logo=pnpm&amp;logoColor=white">
+    <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-31658A?style=flat-square&amp;logo=postgresql&amp;logoColor=white">
+    <img alt="NestJS 11" src="https://img.shields.io/badge/NestJS-11-B93A54?style=flat-square&amp;logo=nestjs&amp;logoColor=white">
+    <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-152D32?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white">
+  </p>
+  <p dir="rtl">
+    <a href="./docs/SETUP.md"><strong>إعداد نسختك وحساب المالك</strong></a>　·　
+    <a href="./docs/RUNBOOK.md">التجربة والاختبارات</a>　·　
+    <a href="./docs/DEPLOYMENT.md">النشر على خادم</a>　·　
+    <a href="./docs/README.md">الوثائق</a>
+  </p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/home-dark.png">
+    <img src="./docs/images/home-light.png" width="100%" alt="الصفحة الرئيسية للطب الأصيل بالعربية، وتظهر خانة البحث ومعرض الصور وبطاقات التصنيفات">
+  </picture>
+  <p dir="rtl"><sub>لقطة فعلية من المعاينة ببيانات تدريبية　·　<a href="./docs/images/home-light.png">المظهر الفاتح</a>　·　<a href="./docs/images/home-dark.png">المظهر الداكن</a></sub></p>
+</div>
 
-**منظومة حوكمة معرفية رقمية لتوثيق الخبرات والموروث الطبي العربي الصحيح بمصادره ومحاذير سلامته**
+<div dir="rtl">
 
-[![Package Manager](https://img.shields.io/badge/pnpm-11.10.0-F69220?style=flat-square&logo=pnpm)](./pnpm-workspace.yaml)
-[![Backend](https://img.shields.io/badge/Backend-NestJS_%2B_Prisma-E0234E?style=flat-square&logo=nestjs)](./apps/api/README.md)
-[![Database](https://img.shields.io/badge/Database-PostgreSQL_17-336791?style=flat-square&logo=postgresql)](./docs/ARCHITECTURE.md)
-[![Frontend](https://img.shields.io/badge/Frontend-Next.js_App_Router_RTL-0E1C2A?style=flat-square&logo=next.js)](./apps/web/README.md)
-[![Design System](https://img.shields.io/badge/Design_Craft-Impeccable_Sovereign_RTL-0B3D33?style=flat-square)](./DESIGN.md)
+## ابدأ من هنا
 
----
+تحتاج إلى Git وNode.js 24 وpnpm 11.10.0. نفّذ الأوامر في Bash، واستخدم Git Bash على Windows. إن لم تكن الأدوات جاهزة، اتبع [خطوات التثبيت](./docs/SETUP.md).
 
-## ميثاق الهوية والسلامة (Safety & Documentary Charter)
+</div>
 
-> **منصة الطب الأصيل** أرشيف أكاديمي وتوثيقي مُحكَّم لحفظ المعرفة التراثية العربية وربطها بمصادرها ومراجعتها علميًا قبل النشر.
->
-> **المنصة لا تقدم تشخيصًا طبيًا، ولا استشارات، ولا وصفات علاجية شخصية، وليست بديلًا عن الطبيب أو المختص الصحي أو المؤسسات الصحية.**
->
-> يُقصد بكلمة **«الصحيح»** في هوية المشروع: المحتوى **الموثَّق بمصادره والمراجَع وفق ضوابط المنصة**، وليس الإثبات السريري الحديث.
+```bash
+git clone https://github.com/Eng-tammahCS/Traditional-Medicine.git
+cd Traditional-Medicine
+pnpm install --frozen-lockfile
+```
 
----
+<div dir="rtl">
 
-## المكدس الهندسي المعتمد (Technology Stack)
+اختر مسارًا واحدًا بعد التثبيت. **إذا أردت الدخول ببريدك، اختر مسار حساب المالك.**
 
-| الطبقة | التقنية المعتمدة | الدور الهندسي |
-|---|---|---|
-| **إدارة الحزم والمونوريبو** | `pnpm Workspaces` (`pnpm@11.10.0`) | إدارة حصرية للحزم وعزل نظيف بين `apps/*` و`packages/*` |
-| **الخادم الخلفي (`apps/api`)** | `NestJS` + `TypeScript` + `Swagger OpenAPI` | حوكمة الصلاحيات (`RBAC`)، آلة الحالات السبع، التحقق، والتدقيق |
-| **قاعدة البيانات والـ ORM** | `PostgreSQL 17` + `Prisma ORM` | تخزين علائقي `UTF-8` بمعاملات ذرية وسجل تدقيق غير قابل للحذف |
-| **الواجهة الأمامية (`apps/web`)** | `Next.js (App Router)` + `Tailwind CSS v4` + `shadcn/ui (Radix RTL)` | بوابة أرشيف عامة (`SSR`) ولوحة تحكم مؤسسية بدعم `RTL` أصيل |
-| **الهوية البصرية والخطوط** | مهارة `Impeccable` + `IBM Plex Sans Arabic` & `Amiri` + `@phosphor-icons/react` | هوية «الأرشيف السيادي الرصين» بلوحة ألوان `OKLCH` رسمية وتباين `WCAG AA/AAA` |
-| **العقود المشتركة (`packages/shared`)** | `@traditional-medicine/shared` | مصدر الحقيقة الموحد للأدوار الستة والحالات السبع وجدول الانتقالات |
+| الهدف | الأمر | أين تُحفظ البيانات؟ |
+| --- | --- | --- |
+| معاينة الواجهة واختيار دور دون قاعدة بيانات | `pnpm dev:demo` | في المتصفح على [منفذ 3210](http://127.0.0.1:3210/login) |
+| تجربة النظام كاملًا بحسابات تدريبية | `pnpm start:local` | في `storage/.local/` على جهازك، مع [تعليمات الدخول والإيقاف](./docs/RUNBOOK.md) |
+| تشغيل نسختك بحساب المالك | `pnpm db:setup` ثم `pnpm dev` | في قاعدة `DATABASE_URL` التي تحددها أدناه |
+| نشر نسخة متصلة على Linux | [دليل النشر](./docs/DEPLOYMENT.md) | في قاعدة دائمة ومجلدات مستقلة عن الإصدار |
 
----
+## شغّل نسختك بحساب المالك
 
-## دورة حوكمة المادة المعرفية (7-State Governance Workflow)
+**١. جهّز قاعدة فارغة** باستخدام PostgreSQL 17 بترميز UTF-8 وامتداد `pg_trgm`. يشرح [دليل الإعداد](./docs/SETUP.md) إنشاء القاعدة والمستخدم على Windows وLinux. أنشئ ملف البيئة في جذر المستودع دون استبدال ملف موجود.
+
+</div>
+
+```bash
+test -f .env || cp .env.example .env
+```
+
+<div dir="rtl">
+
+**٢. افتح `.env`** وأدخل القيم الأربع الأولى. اترك `SEED_DEMO=false`.
+
+| المتغيّر | القيمة المطلوبة |
+| --- | --- |
+| `DATABASE_URL` | رابط قاعدة المشروع مع اسم المستخدم وكلمة مروره واسم القاعدة |
+| `JWT_SECRET` | مفتاح عشوائي مستقل لتوقيع الجلسات. يضم [القالب](./.env.example) أمر توليده |
+| `SEED_ADMIN_EMAIL` | البريد الذي ستستخدمه للدخول إلى لوحة الإدارة |
+| `SEED_PASSWORD` | كلمة مرور المالك الأولى، 12 حرفًا على الأقل وحتى 72 بايت بترميز UTF-8 |
+
+**٣. تأكد من اسم القاعدة ثم هيّئها مرة واحدة.** يولّد الأمر عميل Prisma، ويبني الحزمة المشتركة، ويطبّق الترحيلات، ثم ينشئ الأدوار وثمانية تصنيفات وحساب مدير النظام.
+
+</div>
+
+```bash
+pnpm db:setup
+```
+
+<div dir="rtl">
+
+**٤. احفظ كلمة المالك في مدير كلمات المرور، ثم أفرغ `SEED_PASSWORD` من `.env`.** شغّل التطبيقين بالأمر التالي. يكفي هذا الأمر في مرات التشغيل اللاحقة.
+
+</div>
+
+```bash
+pnpm dev
+```
+
+<div dir="rtl">
+
+افتح [تسجيل الدخول](http://127.0.0.1:3000/login) بالبريد وكلمة المرور اللذين اخترتهما. ستجد **إدارة الحسابات** في [لوحة التحكم](http://127.0.0.1:3000/dashboard). يبدأ [الأرشيف العام](http://127.0.0.1:3000/archive) فارغًا حتى نشر أول مادة. إذا ظهرت لك أزرار اختيار الدور فتأكد أنك فتحت المنفذ `3000`.
+
+> **حافظ على خصوصية نسختك.** عدّل `.env` محليًا واترك `.env.example` خاليًا من الأسرار. لا تضع مفاتيح أو كلمات مرور في متغيّرات `NEXT_PUBLIC_*`. إعادة التهيئة بالبريد نفسه تحفظ كلمة المرور الحالية، وتغيير البريد قد ينشئ مديرًا إضافيًا.
+
+## كيف تصل المادة إلى القارئ؟
+
+| الخطوة | المسؤول | ما الذي يحدث؟ |
+| --- | --- | --- |
+| التوثيق | الباحث أو الموثّق | يكتب العنوان والوصف ويختار تصنيفًا رئيسيًا ويربط مصدرًا واحدًا على الأقل |
+| المراجعة | المراجع العلمي | يطلب تعديلًا أو يرفض مع توضيح السبب أو يعتمد المادة داخليًا |
+| المحاذير | المختص الصحي | يدوّن التحذيرات ويشير إلى نقص المعلومات عند الحاجة |
+| النشر | مدير المحتوى | ينشر المادة المعتمدة في الأرشيف أو يسحبها مع توثيق السبب |
+| التصفّح | الزائر | يبحث بالعربية ويطّلع على المصادر والمحاذير دون تسجيل |
+
+لا يرى الزائر إلا المواد المنشورة. عند تعديل مادة منشورة تعود للمراجعة وتختفي من الأرشيف العام. توثيق الموروث لا يثبت فعالية علاجية، ومحتوى المنصة لا يغني عن استشارة مختص صحي.
+
+</div>
+
+<details>
+<summary dir="rtl"><strong>استعرض الحالات السبع ومسارات النشر والسحب</strong></summary>
 
 ```mermaid
-stateDiagram-v2
-  [*] --> DRAFT: إنشاء الباحث/الموثق (مسودة)
-  DRAFT --> IN_REVIEW: إرسال للمراجعة (عنوان + تصنيف + وصف + مصدر >= 1)
-  IN_REVIEW --> NEEDS_REVISION: طلب تعديل (مراجع علمي + ملاحظات إلزامية)
-  NEEDS_REVISION --> IN_REVIEW: تعديل وإعادة إرسال (الباحث)
-  IN_REVIEW --> REJECTED: رفض (مراجع علمي + سبب إلزامي)
-  IN_REVIEW --> APPROVED: اعتماد علمي (مراجع علمي)
-  APPROVED --> PUBLISHED: نشر للجمهور (مدير المحتوى + ختم توثيقي)
-  PUBLISHED --> IN_REVIEW: إعادة للمراجعة عند تعديل جوهري
-  APPROVED --> ARCHIVED: أرشفة / سحب (سبب إلزامي + AuditLog)
-  PUBLISHED --> ARCHIVED: أرشفة / سحب عاجل (إخفاء فوري + AuditLog)
+flowchart RL
+    D["مسوّدة"] --> R["قيد المراجعة"]
+    R --> N["تحتاج تعديلًا"]
+    N --> R
+    R --> X["مرفوضة"]
+    R --> A["معتمدة داخليًا"]
+    A --> P["منشورة للزائر"]
+    A --> R
+    P --> R
+    A --> H["مؤرشفة"]
+    P --> H
+    classDef neutral fill:#e7eee9,stroke:#55786e,color:#16342c
+    classDef review fill:#fff0ce,stroke:#b37a25,color:#543200
+    classDef live fill:#084b40,stroke:#83cbb8,color:#ffffff
+    classDef declined fill:#ffe6e1,stroke:#aa4b42,color:#6a241a
+    class D,H neutral
+    class R,N,A review
+    class P live
+    class X declined
 ```
 
-- **قاعدة الظهور العام (`BR-015`):** لا يظهر للزوار وفي البحث العام إلا ما وصل إلى حالة **`PUBLISHED` (`منشور`)** حصراً.
+</details>
 
----
+<div dir="rtl">
 
-## هيكلة المستودع (Repository Architecture)
+## خريطة المشروع
 
-```text
-traditional-medicine-platform/
-├── .cursor/
-│   ├── rules/                     # قواعد التوجيه المستمرة للوكيل (.mdc)
-│   └── skills/                    # مهارة حوكمة المشروع
-├── .agents/skills/                # قواعد الحوكمة لبيئات الوكلاء المتعددة
-├── apps/
-│   ├── api/                       # خادم NestJS ومخطط Prisma والترحيلات
-│   └── web/                       # واجهة Next.js العربية وبوابة API واختبارات المتصفح
-├── scripts/                       # تشغيل التطبيقين وإدارة PostgreSQL المعزول
-├── packages/
-│   └── shared/                    # العقود والتعدادات المشتركة بين الباك إند والفرونت إند
-├── docs/
-│   ├── README.md                  # فهرس الوثائق الهندسية
-│   ├── SRS.md                     # مواصفات متطلبات البرمجيات (AM-SRS-001 v1.0)
-│   ├── ARCHITECTURE.md            # المعمارية التفصيلية ومخطط ERD ومصفوفة RBAC
-│   ├── DESIGN.md                  # نظام التصميم الرسمي والهوية البصرية (Impeccable)
-│   ├── EXECUTION_PLAN.md          # الخطة التنفيذية ثلاثية المراحل المعزولة
-│   ├── SCENARIOS.md               # السيناريوهات التشغيلية المعتمدة (UC-001..004)
-│   ├── FUTURE_WORK.md             # خارطة الأعمال والميزات المرحّلة للمستقبل (FUT-01..16)
-│   ├── DECISIONS_LOG.md           # سجل حسم القضايا الـ 22 وإزالة التعارضات
-│   └── reference/                 # الوثيقة الأصلية للمشروع (PDF)
-├── storage/                       # المرفقات والنسخ وبيانات التشغيل المحلي خارج Git
-├── AGENTS.md                      # الدستور الهندسي المركزي للوكيل الذكي
-├── DESIGN.md                      # مرجع الرموز البصرية الجذري لمهارة Impeccable
-├── .env.example                   # قالب متغيرات البيئة القياسي
-├── pnpm-workspace.yaml            # تعريف مساحات عمل pnpm
-└── package.json                   # إعدادات المونوريبو والسكربتات الموحدة
-```
+| المسار | ما ستجده |
+| --- | --- |
+| [apps/web](./apps/web/README.md) | واجهة Next.js العربية، معرض الصور، البحث، لوحة الأدوار وبوابة الطلبات |
+| [apps/api](./apps/api/README.md) | خادم NestJS، الجلسات، الصلاحيات، النسخ الاحتياطي والاستعادة |
+| [apps/api/prisma](./apps/api/prisma) | مخطط PostgreSQL والترحيلات وبيانات التهيئة |
+| [packages/shared](./packages/shared/src) | الأدوار والحالات وعقود البيانات المشتركة |
+| [scripts](./scripts) | تشغيل الخدمتين وقواعد التدريب والاختبار المعزولة |
 
----
+**للمساهمين**　[البناء والاختبارات](./docs/RUNBOOK.md) · [المعمارية والصلاحيات](./docs/ARCHITECTURE.md) · [نظام التصميم](./DESIGN.md) · [سيناريوهات الاستخدام](./docs/SCENARIOS.md) · [فهرس الوثائق](./docs/README.md)
 
-## الخطة التنفيذية ثلاثية المراحل (Three-Stage Execution Roadmap)
-
-تُنفَّذ المنصة عبر **3 مراحل مستقلة ومعزولة تمامًا** وفق [docs/EXECUTION_PLAN.md](./docs/EXECUTION_PLAN.md)، بحيث لا يُخلط تنفيذ مرحلتين في دورة واحدة:
-
-| المرحلة | النطاق الحصري | الحالة |
-|---|---|---|
-| **0. التأسيس والحوكمة** | تنظيف المستودع، توحيد `SRS`، المعمارية، نظام التصميم `Impeccable`، قواعد `AGENTS.md` و`.cursor/rules`، وهيكل المونوريبو | **مكتمل** |
-| **1. قاعدة البيانات والخادم** | [الخادم](./apps/api/README.md) ومراجعة الصلاحيات والنسخ والاستعادة على PostgreSQL 17 | اجتازت فحوص المرحلة الأولى |
-| **2. الواجهة والهوية البصرية** | [الأرشيف ولوحة التحكم](./apps/web/README.md) بالعربية مع تجربة خمسة أدوار وبيانات محلية | اجتازت فحوص المعاينة المستقلة |
-| **3. التكامل والاختبار النهائي** | ربط الجلسات والمحتوى والتخزين والتقارير بالخادم واختبار الصلاحيات ورحلة النشر | اجتازت [اختبارات الربط المحلية](./docs/EXECUTION_PLAN.md). راجع [دليل التشغيل](./docs/RUNBOOK.md). |
-
----
-
-## تشغيل المنصة على جهازك
-
-استخدم Node.js 24 وpnpm 11.10.0. نفّذ الأوامر من جذر المشروع، وفي Windows استخدم Git Bash. للتشغيل المتصل تحتاج أدوات PostgreSQL 17 وامتداد `pg_trgm`. يكتشف المشغّل مسار التثبيت القياسي في Windows. عند التثبيت في مكان آخر، اضبط `PG_BIN_DIR` في بيئة الطرفية أو أضف مجلد الأدوات إلى `PATH`.
-
-### تجربة كاملة بقاعدة محلية مستقلة
-
-```bash
-pnpm install --frozen-lockfile
-pnpm start:local
-```
-
-افتح [الواجهة](http://127.0.0.1:3000/) أو [تسجيل الدخول](http://127.0.0.1:3000/login) بعد ظهور العنوان في الطرفية. يوفّر الخادم [توثيق Swagger](http://127.0.0.1:4000/api/docs). استخدم العنوان المطبوع نفسه لأن التحقق من مصدر الطلب يميّز بين `127.0.0.1` و`localhost`.
-
-يبني الأمر التطبيقين، ويشغّل PostgreSQL على منفذ محلي متاح، ثم يطبّق الترحيلات ويهيّئ الحسابات الخمسة ومواد تدريبية عند خلو جدول الحسابات. لا تحتاج إلى ملف `.env`. راجع `demoAccounts` في [ملف التهيئة](./apps/api/prisma/seed.ts) لعناوين الحسابات، واقرأ كلمة المرور الأولية على جهازك من `storage/.local/initial-password`. لا تشارك هذا الملف أو ترفعه.
-
-أوقف التشغيل من نافذة ثانية بأمر `pnpm stop:local` أو من نافذة التشغيل بـ `Ctrl+C`. تبقى البيانات والمرفقات والنسخ في `storage/.local/` لجلسة التشغيل التالية. تتغيّر مفاتيح الجلسة عند إعادة التشغيل، فتحتاج إلى تسجيل الدخول مجددًا. يمكن تغيير المنافذ من الطرفية باستخدام `WEB_PORT=3010 API_PORT=4010 pnpm start:local`.
-
-### اختيار بيئة العمل
-
-| الأمر من جذر المستودع | بيئة التشغيل | مصير التعديلات |
-|---|---|---|
-| `pnpm start:local` | الواجهة والخادم وقاعدة PostgreSQL مستقلة للتجربة على الجهاز | تستمر محليًا بين مرات التشغيل |
-| `pnpm dev` | الخادم وواجهة التطوير على قاعدة `DATABASE_URL` المهيّأة وفق [دليل الخادم](./apps/api/README.md) | تُكتب في القاعدة المحددة ومجلدات التخزين التي تضبطها |
-| `pnpm dev:demo` | [معاينة الأدوار](http://127.0.0.1:3210/login) بلا خادم API أو قاعدة | تبقى في المتصفح على عنوان المعاينة |
-| `pnpm test:e2e` | تشغيل معزول للتطبيقين وPlaywright وقاعدة مؤقتة بمنافذ تلقائية | يحذف المشغّل مجلد الاختبار المؤقت عند الإغلاق |
-
-ينسّق [مشغّل الخدمات](./scripts/stack.mjs) عناوين التطبيقين ويتحقق من جاهزيتهما. يدير [مشغّل قاعدة البيانات](./scripts/local-database.mjs) قاعدتي التجربة والاختبار فقط. في الوضع المتصل تتعامل الواجهة مع المسار `/api/v1` على أصل الموقع نفسه. عند تعذّر الاتصال بالخادم تظهر حالة خطأ وتبقى بيانات المعاينة منفصلة.
-
-## البناء والتحقق
-
-```bash
-pnpm db:generate
-pnpm build
-pnpm lint
-pnpm test
-```
-
-- ينفّذ `pnpm test` اختبارات الحزم. اختبارات التكامل والمتصفح لها أوامر مستقلة.
-- يشغّل `pnpm verify:api` فحص HTTP والنسخ والاستعادة باستخدام PostgreSQL 17 في بيئة مؤقتة.
-- يشغّل `pnpm test:e2e` اختبارات الربط والصلاحيات والنشر والإدارة عبر المتصفح. يتطلب PostgreSQL 17 وChrome محليًا. يمكن اختيار Edge بأمر `PREVIEW_CHANNEL=msedge pnpm test:e2e`.
-- لتدقيق واجهة المعاينة، شغّل `pnpm test:demo`. إذا كانت المعاينة مفتوحة بالفعل، استخدم `PREVIEW_PORT=3210 pnpm verify:web` من نافذة ثانية. راجع [دليل الواجهة](./apps/web/README.md) لضبط المتصفح واللقطات.
-- يفحص `pnpm ui:detect` ملفات الواجهة باستخدام Impeccable. تتضمن النسخة قواعد حوكمة المشروع ومرجع التصميم. تُثبَّت أدوات المحرّر الخارجية محليًا عند الحاجة.
-
----
-
-## البوابة السريعة للوثائق الحاكمة
-
-- [فهرس الوثائق الكامل (`docs/README.md`)](./docs/README.md)
-- [مواصفات المتطلبات (`docs/SRS.md`)](./docs/SRS.md)
-- [المعمارية الهندسية (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)
-- [نظام التصميم والهوية (`docs/DESIGN.md`)](./docs/DESIGN.md)
-- [الخطة التنفيذية ثلاثية المراحل (`docs/EXECUTION_PLAN.md`)](./docs/EXECUTION_PLAN.md)
-- [الأعمال المرحَّلة للمستقبل (`docs/FUTURE_WORK.md`)](./docs/FUTURE_WORK.md)
+</div>

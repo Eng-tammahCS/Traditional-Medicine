@@ -70,7 +70,7 @@ describe('Knowledge item state machine', () => {
   });
 
   it.each([D.REJECT, D.REQUEST_REVISION])('requires notes for %s', decision => {
-    for (const notes of [undefined, '   \n']) {
+    for (const notes of [undefined, '   \n', 'ـ', '\u200c\u200f', ' َ ُ ']) {
       expect(() => planTransition(item(S.IN_REVIEW), reviewer, { kind: 'review', decision, notes }))
         .toThrow(BadRequestException);
     }
@@ -100,7 +100,7 @@ describe('Submission gate and item DTOs', () => {
     expect(validateSync(plainToInstance(CreateItemDto, { title: complete.title }), options)).toEqual([]);
     expect(() => requireSubmissionData(complete, 1)).not.toThrow();
     expect(() => requireSubmissionData(complete, 0)).toThrow(BadRequestException);
-    for (const missing of [{ title: ' ' }, { description: null }, { description: 'ـ' }, { primaryCategoryId: null }]) {
+    for (const missing of [{ title: ' ' }, { description: null }, { description: 'ـ' }, { description: '\u200c\u200f' }, { primaryCategoryId: null }]) {
       expect(() => requireSubmissionData({ ...complete, ...missing }, 1)).toThrow(BadRequestException);
     }
   });
@@ -109,7 +109,7 @@ describe('Submission gate and item DTOs', () => {
     const clear = { description: null, sourceIds: [], keywords: [], subcategoryId: null };
     expect(validateSync(plainToInstance(UpdateItemDto, clear), options)).toEqual([]);
     for (const bad of [
-      { title: null }, { title: '  ' }, { sourceIds: null }, { keywords: [' '] },
+      { title: null }, { title: '  ' }, { title: '\u200c\u200f' }, { keywords: ['ـ'] }, { sourceIds: null }, { keywords: [' '] },
       { status: S.PUBLISHED }, { authorId: 'other' }, { version: 99 }, { isIncomplete: 'false' },
     ]) {
       expect(validateSync(plainToInstance(UpdateItemDto, bad), options)).not.toHaveLength(0);

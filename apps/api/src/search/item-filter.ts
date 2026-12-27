@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
-import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsDateString, IsEnum, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { normalizeArabicText, SourceType } from '@traditional-medicine/shared';
 import { PageQueryDto } from '../common/pagination';
 
@@ -41,6 +41,22 @@ export class ItemFilterDto extends PageQueryDto {
   @ApiPropertyOptional({ description: 'نهاية فترة الإنشاء' })
   @IsOptional() @IsDateString({ strict: true })
   to?: string;
+}
+
+export class PublicSearchDto extends ItemFilterDto {
+  @ApiPropertyOptional({ enum: ['newest', 'oldest', 'title'], default: 'newest' })
+  @IsOptional() @IsIn(['newest', 'oldest', 'title'])
+  sort?: 'newest' | 'oldest' | 'title';
+}
+
+export class PublicSourcesDto extends PageQueryDto {
+  @ApiPropertyOptional({ enum: SourceType })
+  @IsOptional() @IsEnum(SourceType)
+  sourceType?: SourceType;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'المصدر المختار حتى لو كان خارج الصفحة' })
+  @IsOptional() @IsUUID()
+  selected?: string;
 }
 
 function contains(value: string) {

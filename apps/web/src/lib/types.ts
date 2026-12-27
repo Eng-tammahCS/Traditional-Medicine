@@ -18,6 +18,7 @@ export type SourceKind =
   'BOOK' | 'MANUSCRIPT' | 'DOCUMENTED_INTERVIEW' | 'STUDY' | 'FIELD_EXPERIENCE' | 'ELECTRONIC_REFERENCE'
 export type Severity = 'INFO' | 'MODERATE' | 'HIGH' | 'CRITICAL'
 export type User = {
+  maxAttachmentBytes?: number
   id: string
   fullName: string
   email: string
@@ -41,6 +42,8 @@ export type Attachment = {
   url: string
 }
 export type Source = {
+  updatedAt?: string
+  canEdit?: boolean
   id: string
   type: SourceKind
   title: string
@@ -61,6 +64,7 @@ export type Revision = {
   fromStatus: Status | null
 }
 export type Item = {
+  version?: number
   id: string
   title: string
   description: string
@@ -96,8 +100,9 @@ export type Log = {
   entityId: string
   createdAt: string
 }
-export type Backup = { id: string; createdAt: string; attachmentCount: number; databaseBytes: number }
+export type Backup = { id: string; createdAt: string; attachmentCount: number; attachmentBytes?: number; databaseBytes: number }
 export type Library = {
+  people?: Record<string, string>
   users: User[]
   categories: Category[]
   sources: Source[]

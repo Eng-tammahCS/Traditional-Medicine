@@ -3,10 +3,11 @@ import type { Prisma } from '@prisma/client';
 import { AttachmentTargetType, AuditAction, PUBLIC_VISIBLE_STATUS } from '@traditional-medicine/shared';
 import { AuditService } from '../audit/audit.service';
 import type { Actor } from '../common/access';
+import { requireUnchanged } from '../common/concurrency';
 import { lockItem } from '../knowledge-items/item-history';
 import { requirePreparation, visibleTo } from '../knowledge-items/workflow';
 import { PrismaService } from '../prisma/prisma.service';
-import { lockEditableSource, recordResourceChange, sourceAccess } from '../sources/source-access';
+import { lockEditableSource, nextSourceUpdate, recordResourceChange, sourceAccess } from '../sources/source-access';
 import { AttachmentUploadDto } from './attachment.dto';
 import { openFile, removeFile, saveFile, validateFile } from './attachment-file';
 
@@ -14,7 +15,7 @@ import { openFile, removeFile, saveFile, validateFile } from './attachment-file'
 export class AttachmentsService {
   constructor(private readonly db: PrismaService, private readonly audit: AuditService) {}
 
-  async upload(actor: Actor, dto: AttachmentUploadDto, file: Express.Multer.File) {
+  async upload(actor: Actor, dto: AttachmentUploadDto, file: Express.Multer.File, expected?: string) {
     if (dto.rightsConfirmed !== 'true') throw new BadRequestException('يلزم إقرار حقوق الرفع.');
     const metadata = validateFile(file);
     let storageKey: string | undefined;
@@ -22,10 +23,17 @@ export class AttachmentsService {
       return await this.db.$transaction(async tx => {
         const { targetId, targetType } = dto;
         const onItem = targetType === AttachmentTargetType.KNOWLEDGE_ITEM;
-        const items = onItem
-          ? [await lockItem(tx, targetId)]
-          : (await lockEditableSource(tx, actor, targetId)).items;
-        if (onItem) requirePreparation(items[0], actor);
+        const linked = onItem ? null : await lockEditableSource(tx, actor, targetId);
+        const items = linked?.items ?? [await lockItem(tx, targetId)];
+        if (linked) {
+          requireUnchanged(expected, linked.source.updatedAt);
+          await tx.source.update({
+            where: { id: targetId }, data: { updatedAt: nextSourceUpdate(linked.source) },
+          });
+        } else {
+          requirePreparation(items[0], actor);
+          requireUnchanged(expected, items[0].version);
+        }
 
         storageKey = await saveFile(file.buffer);
         const attachment = await tx.attachment.create({

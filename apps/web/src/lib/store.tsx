@@ -6,6 +6,9 @@ import { get, set, update } from 'idb-keyval'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { initialLibrary } from './seed'
+import { LIVE } from './mode'
+import { useLiveStore } from './live-store'
+import { emptyLibrary } from './workspace'
 import type { Attachment, Library, User } from './types'
 import { demoAccounts } from './permissions'
 
@@ -19,9 +22,13 @@ export const date = (iso: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(iso))
-const initial = initialLibrary()
+const initial = LIVE ? emptyLibrary : initialLibrary()
 type Recipe = (draft: Library) => void
 type Store = {
+  live: boolean
+  unreadCount?: number
+  refreshFailed?: boolean
+  runLive: (operation: () => Promise<void>, success?: string) => Promise<boolean>
   data: Library
   account: User | null
   ready: boolean
@@ -68,7 +75,7 @@ export async function checkPassword(userId: string, password: string) {
   return (await verifier(password, value.salt)) === value.hash
 }
 
-export async function readFile(file: File): Promise<Attachment> {
+async function validatePreviewFile(file: File): Promise<void> {
   if (!file.size || file.size > 15 * 1024 * 1024) throw Error('اختر ملفًا غير فارغ لا يتجاوز 15 ميغابايت.')
   const start = new Uint8Array(await file.slice(0, 8).arrayBuffer())
   const valid = [
@@ -84,6 +91,10 @@ export async function readFile(file: File): Promise<Attachment> {
   ) {
     throw Error('تحقق من محتوى الملف وامتداده. الصيغ المتاحة هي PDF وJPEG وPNG.')
   }
+}
+
+export async function readFile(file: File): Promise<Attachment> {
+  await validatePreviewFile(file)
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result))
@@ -94,6 +105,39 @@ export async function readFile(file: File): Promise<Attachment> {
 }
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      if (
+        event.key !== '/' ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        document.querySelector('[role="dialog"]') ||
+        (event.target instanceof HTMLElement &&
+          event.target.closest('textarea,input,select,[contenteditable]'))
+      )
+        return
+      const field = Array.from(document.querySelectorAll<HTMLInputElement>('input[type=search]')).find(
+        (el) => el.getClientRects().length,
+      )
+      if (field) {
+        event.preventDefault()
+        field.focus()
+        field.select()
+      }
+    }
+    window.addEventListener('keydown', focusSearch)
+    return () => window.removeEventListener('keydown', focusSearch)
+  }, [])
+  return LIVE ? <Connected>{children}</Connected> : <Preview>{children}</Preview>
+}
+
+function Connected({ children }: { children: ReactNode }) {
+  const store = useLiveStore()
+  return <Context.Provider value={store}>{children}</Context.Provider>
+}
+
+function Preview({ children }: { children: ReactNode }) {
   const router = useRouter()
   const client = useQueryClient()
   const [session, setSession] = useState<string | null | undefined>(undefined)
@@ -129,30 +173,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [client])
-  useEffect(() => {
-    function focusSearch(event: KeyboardEvent) {
-      if (
-        event.key !== '/' ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey ||
-        document.querySelector('[role="dialog"]') ||
-        (event.target instanceof HTMLElement &&
-          event.target.closest('textarea,input,select,[contenteditable]'))
-      )
-        return
-      const field = Array.from(document.querySelectorAll<HTMLInputElement>('input[type=search]')).find(
-        (el) => el.getClientRects().length,
-      )
-      if (field) {
-        event.preventDefault()
-        field.focus()
-        field.select()
-      }
-    }
-    window.addEventListener('keydown', focusSearch)
-    return () => window.removeEventListener('keydown', focusSearch)
-  }, [])
   async function write(recipe: Recipe) {
     let saved: Library | undefined
     await update<Library>(key, (current) => {
@@ -253,6 +273,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
+        live: false,
+        runLive: async () => false,
         data,
         account,
         commit,

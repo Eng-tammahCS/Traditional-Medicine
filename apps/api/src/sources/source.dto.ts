@@ -3,7 +3,7 @@ import type { Source } from '@prisma/client';
 import { SourceType } from '@traditional-medicine/shared';
 import { Transform } from 'class-transformer';
 import {
-  IsEnum, IsInt, IsOptional, IsString, IsUrl, Length, Max, MaxLength, Min,
+  IsEnum, IsInt, IsOptional, IsString, IsUrl, Length, Matches, Max, MaxLength, Min,
 } from 'class-validator';
 import { AttachmentMetadataDto } from '../attachments/attachment.dto';
 import { PageQueryDto, PageResult } from '../common/pagination';
@@ -17,6 +17,7 @@ export class CreateSourceDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsString()
   @Length(1, 300)
+  @Matches(/[^\s\p{C}\p{M}\u0640]/u)
   title: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })
@@ -70,9 +71,10 @@ export class SourceResponseDto implements Source {
 }
 
 export class SourceDetailsDto extends SourceResponseDto {
+  @ApiProperty() canEdit: boolean;
   @ApiProperty({ type: [AttachmentMetadataDto] }) attachments: AttachmentMetadataDto[];
 }
 
 export class SourcePageDto extends PageResult {
-  @ApiProperty({ type: [SourceResponseDto] }) items: SourceResponseDto[];
+  @ApiProperty({ type: [SourceDetailsDto] }) items: SourceDetailsDto[];
 }

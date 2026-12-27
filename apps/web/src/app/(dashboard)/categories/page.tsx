@@ -14,6 +14,8 @@ import {
   matches,
 } from '@/features/management/records'
 import styles from '@/features/management/management.module.css'
+import { dirtyFields } from '@/features/management/dirty-fields'
+import { send } from '@/lib/api'
 import { id, useLibrary } from '@/lib/store'
 import type { Category, Library, User } from '@/lib/types'
 
@@ -30,7 +32,7 @@ function locked(data: Library, categoryId: string) {
 }
 
 function CategoryEditor({ category, close }: { category?: Category; close: () => void }) {
-  const { data, user, commit, pending } = useLibrary()
+  const { data, user, commit, pending, live, runLive } = useLibrary()
   const [error, setError] = useState('')
   const fixedParent = !!category && locked(data, category.id)
   const parents = data.categories.filter(
@@ -54,6 +56,16 @@ function CategoryEditor({ category, close }: { category?: Category; close: () =>
       return setError('معرّف الرابط مستخدم. اختر معرّفًا مختلفًا.')
     }
     const changes = { nameAr, description, slug, parentId }
+    if (live) {
+      const body = category ? dirtyFields(category, changes) : changes
+      if (!Object.keys(body).length) return close()
+      const saved = await runLive(
+        () => category ? send('/categories/' + category.id, 'PATCH', body) : send('/categories', 'POST', body),
+        category ? 'حُفظت بيانات التصنيف' : 'أُضيف التصنيف',
+      )
+      if (saved) close()
+      return
+    }
     const saved = await commit(
       category ? 'تعديل تصنيف' : 'إضافة تصنيف',
       categoryId,
@@ -123,7 +135,7 @@ function CategoryEditor({ category, close }: { category?: Category; close: () =>
 }
 
 export default function CategoriesPage() {
-  const { data, user, commit } = useLibrary()
+  const { data, user, commit, live, runLive } = useLibrary()
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState('')
   const [state, setState] = useState('')
@@ -146,6 +158,14 @@ export default function CategoriesPage() {
 
   async function toggle(category: Category) {
     if (!admin) return
+    if (live) {
+      const saved = await runLive(
+        () => send('/categories/' + category.id, 'PATCH', { isActive: !category.isActive }),
+        category.isActive ? 'عُطّل التصنيف' : 'فُعّل التصنيف',
+      )
+      if (saved) setChanging(null)
+      return
+    }
     const saved = await commit(
       category.isActive ? 'تعطيل تصنيف' : 'تفعيل تصنيف',
       category.id,

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Archive, Check, PencilSimple, SealCheck } from '@phosphor-icons/react'
 import { Button, Dialog, DocumentarySealBadge, WarningCallout } from '@/components/ui'
+import { saveDecision } from '@/lib/item-actions'
 import { useLibrary } from '@/lib/store'
 import type { Item, Status } from '@/lib/types'
 import {
@@ -99,6 +100,7 @@ export function ReasonConfirmDialog({
             <label htmlFor="decision-reason">{labels[to]}</label>
             <textarea
               id="decision-reason"
+              disabled={waiting}
               rows={4}
               maxLength={limit}
               required={required}
@@ -130,12 +132,17 @@ export function ReasonConfirmDialog({
 }
 
 export function ItemDecisions({ item }: { item: Item }) {
-  const { data, user, commit } = useLibrary()
+  const { data, user, commit, live, runLive } = useLibrary()
   const [target, setTarget] = useState<Decision>()
   const targets = (Object.keys(captions) as Decision[]).filter((to) => transitionRule(item, user, to))
   const missing = checks(data, item).filter((entry) => !entry.ready)
   const canEdit = editable(item, user)
   async function apply(to: Decision, note: string) {
+    if (live) {
+      const saved = await runLive(() => saveDecision(item, to, note), 'حُفظ الإجراء في سجل المادة')
+      if (saved) setTarget(undefined)
+      return
+    }
     const [label] = decision(item, to)
     const ok = await commit(
       label,

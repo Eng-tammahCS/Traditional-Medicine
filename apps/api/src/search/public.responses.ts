@@ -9,6 +9,7 @@ class PublicCategoryRef {
 }
 
 export class PublicCategory extends PublicCategoryRef {
+  @ApiProperty({ type: 'integer', minimum: 0 }) publishedCount: number;
   @ApiProperty({ type: String, nullable: true }) description: string | null;
   @ApiProperty({ type: String, nullable: true, format: 'uuid' }) parentId: string | null;
 }
@@ -24,10 +25,18 @@ class PublicAttachment {
   @ApiProperty() sizeBytes: number;
 }
 
-class PublicSource {
+class PublicSourceChoice {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: SourceType }) type: SourceType;
   @ApiProperty() title: string;
+}
+
+export class PublicSourcePage extends PageResult {
+  @ApiProperty({ type: [PublicSourceChoice] }) items: PublicSourceChoice[];
+  @ApiProperty({ type: PublicSourceChoice, nullable: true }) selected: PublicSourceChoice | null;
+}
+
+class PublicSource extends PublicSourceChoice {
   @ApiProperty({ type: String, nullable: true }) author: string | null;
   @ApiProperty({ type: Number, nullable: true }) year: number | null;
   @ApiProperty({ type: String, nullable: true, format: 'uri' }) url: string | null;
@@ -49,6 +58,7 @@ class PublishedRecord {
 }
 
 class PublicSearchCard extends PublishedRecord {
+  @ApiProperty({ type: 'integer', minimum: 0 }) sourceCount: number;
   @ApiProperty({ maxLength: 240 }) summary: string;
 }
 

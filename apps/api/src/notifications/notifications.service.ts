@@ -24,6 +24,10 @@ export class NotificationsService {
     return { items, total, unread, page: query.page, pageSize: query.pageSize };
   }
 
+  markAllRead(userId: string) {
+    return this.db.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
+  }
+
   async markRead(userId: string, id: string) {
     return this.db.$transaction(async tx => {
       await tx.notification.updateMany({ where: { id, userId, readAt: null }, data: { readAt: new Date() } });

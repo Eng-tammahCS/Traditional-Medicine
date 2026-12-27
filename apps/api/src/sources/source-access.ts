@@ -5,6 +5,11 @@ import { Actor } from '../common/access';
 import { recordRevision } from '../knowledge-items/item-history';
 import { requirePreparation, visibleTo } from '../knowledge-items/workflow';
 
+// Source edits and new source attachments share a single, strictly increasing validator.
+export function nextSourceUpdate(source: Source) {
+  return new Date(Math.max(Date.now(), source.updatedAt.getTime() + 1));
+}
+
 export function sourceAccess(actor: Actor): Prisma.SourceWhereInput {
   if (actor.role === RoleCode.SYSTEM_ADMIN || actor.role === RoleCode.CONTENT_MANAGER) return {};
   const linked = { items: { some: { item: visibleTo(actor) } } };

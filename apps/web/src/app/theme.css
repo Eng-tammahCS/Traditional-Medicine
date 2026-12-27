@@ -1,0 +1,172 @@
+:root {
+  color-scheme: light;
+  --on-primary: var(--card);
+  --ink-green: #074c3c;
+  --ink-teal: #016661;
+  --ink-copper: #945615;
+  --ink-russet: #833923;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #101c1b;
+  --background-muted: #192b28;
+  --card: #162522;
+  --border: #38504b;
+  --foreground: #f2efe4;
+  --foreground-muted: #b8c9c3;
+  --primary: #8dddd0;
+  --primary-hover: #abeadd;
+  --on-primary: #082d25;
+  --brass-ink: #ebc382;
+  --warning-ochre: #f6bb74;
+  --danger-crimson: #ffadaa;
+  --field: #748e86;
+  --secondary-navy: #d3e6f6;
+  --accent-brass: #d9ab62;
+  --ink-green: #94e7b8;
+  --ink-teal: #85dedb;
+  --ink-copper: #ffd08b;
+  --ink-russet: #ffae89;
+  scrollbar-color: #6c9187 var(--background-muted);
+}
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--primary);
+  background: transparent;
+}
+.theme-toggle > svg {
+  grid-area: 1 / 1;
+  transition: transform 260ms cubic-bezier(0.2, 0.75, 0.2, 1), opacity 170ms;
+}
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  background: var(--background-muted);
+}
+.theme-sun {
+  color: var(--brass-ink);
+}
+html:not([data-theme='dark']) .theme-sun,
+html[data-theme='dark'] .theme-moon {
+  transform: rotate(-65deg) scale(0.55);
+  opacity: 0;
+}
+html[data-theme='dark'] :focus-visible {
+  outline-color: var(--primary);
+}
+html[data-theme='dark'] :is(input, textarea)::placeholder {
+  color: #a0b7af;
+}
+html[data-theme='dark'] tbody tr:hover,
+html[data-theme='dark'] :is(.btn-ghost, .btn-secondary, .icon-button, .pagination button):hover:not(:disabled) {
+  background-color: #203b35;
+}
+html[data-theme='dark'] :is(.btn:not(.btn-danger, .btn-ghost, .btn-secondary), .pagination [aria-current='page']:not(:hover)) {
+  color: var(--on-primary);
+}
+html[data-theme='dark'] .btn-danger {
+  background: #ffadaa;
+  color: #451219;
+}
+html[data-theme='dark'] .btn-danger:hover:not(:disabled) {
+  background: #ffc5bf;
+}
+html[data-theme='dark'] .modal-overlay {
+  background: rgb(2 10 11 / 0.75);
+}
+html[data-theme='dark'] .warning-callout {
+  background: #36291b;
+  color: #ffcf91;
+  border-inline-start-color: #e7a94c;
+}
+html[data-theme='dark'] .status-badge {
+  color: #d5e2e8;
+  background: #243537;
+  border-color: #53696d;
+}
+html[data-theme='dark'] [data-status='IN_REVIEW'] {
+  color: #acd2ff;
+  background: #142f4b;
+  border-color: #426790;
+}
+html[data-theme='dark'] [data-status='NEEDS_REVISION'] {
+  color: #ffd18b;
+  background: #412d14;
+  border-color: #85602a;
+}
+html[data-theme='dark'] [data-status='APPROVED'] {
+  color: #c6d5ff;
+  background: #252f4e;
+  border-color: #5368a8;
+}
+html[data-theme='dark'] [data-status='PUBLISHED'] {
+  color: #a2f3ce;
+  background: #0f392e;
+  border-color: #397e68;
+}
+html[data-theme='dark'] [data-status='REJECTED'] {
+  color: #ffbdb8;
+  background: #431f24;
+  border-color: #9b5556;
+}
+html[data-theme='dark'] [data-status='ARCHIVED'] {
+  color: #d2ccdc;
+  background: #322e36;
+  border-color: #675e72;
+}
+
+/* Two identical bands let the ink travel through the lettering without a seam. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .mast .intro h1 {
+    background-image: linear-gradient(90deg,
+      var(--ink-green), var(--ink-teal) 12.5%, var(--ink-copper) 25%, var(--ink-russet) 35%, var(--ink-green) 50%,
+      var(--ink-teal) 62.5%, var(--ink-copper) 75%, var(--ink-russet) 85%, var(--ink-green));
+    background-size: 200% 100%;
+    background-color: var(--primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mast .intro h1 {
+      animation: archive-ink 9s linear infinite;
+    }
+  }
+}
+@keyframes archive-ink {
+  from { background-position-x: 100%; }
+  to { background-position-x: 0%; }
+}
+@media (forced-colors: active), print {
+  .mast .intro h1 {
+    animation: none;
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+@media print {
+  html[data-theme='dark'] {
+    color-scheme: light;
+    --background: white;
+    --background-muted: white;
+    --card: white;
+    --foreground: black;
+    --foreground-muted: #343434;
+    --primary: #064c3c;
+    --brass-ink: #674010;
+    --border: #999;
+  }
+  .theme-toggle, .subject-motion-toggle {
+    display: none;
+  }
+  html[data-theme='dark'] .warning-callout {
+    background: white;
+    color: #613500;
+  }
+}

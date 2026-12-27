@@ -1,26 +1,49 @@
 'use client'
-import { useState, useRef, useEffect, type FormEvent } from 'react'
+import { useState, useRef, useEffect, useTransition, type FormEvent } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FadersHorizontal, X, FunnelSimple } from '@phosphor-icons/react'
 import { usePreview } from '@/lib/store'
 import { SOURCE_TYPE_LABELS_AR } from '@/lib/types'
+import { api } from '@/lib/api'
+import { LIVE } from '@/lib/mode'
+import {
+  ARCHIVE_SIZE, previewCards, sourceParams, type ArchiveData, type PublicSources,
+} from '@/lib/public-catalogue'
 import { amount, blank, published, publicResults, type Filters } from '@/lib/catalogue'
 import { ArchiveSearch, CatalogueState, Records } from '@/components/catalogue'
 import { Button, Dialog, Empty, Pagination } from '@/components/ui'
 
-type FilterProps = { active: Filters; apply: (filters: Filters) => void }
-function FilterForm({ active, apply }: FilterProps) {
+type FilterProps = { active: Filters; apply: (filters: Filters) => void; initial?: ArchiveData }
+function FilterForm({ active, apply, initial }: FilterProps) {
   const { data } = usePreview()
-  const rows = published(data.items)
   const [draft, setDraft] = useState(active)
   const [error, setError] = useState('')
-  const categories = data.categories.filter((c) => c.isActive && !c.parentId)
-  const children = data.categories.filter((c) => c.isActive && c.parentId === draft.categoryId)
-  const sources = data.sources.filter(
-    (s) =>
-      rows.some((item) => item.sourceIds.includes(s.id)) &&
-      (!draft.sourceType || draft.sourceType === s.type),
-  )
+  const available = LIVE ? initial?.categories ?? [] : data.categories.filter((c) => c.isActive)
+  const categories = available.filter((c) => !c.parentId)
+  const children = available.filter((c) => c.parentId === draft.categoryId)
+  const first = active.sourceType === draft.sourceType ? initial?.sources : undefined
+  const additional = useInfiniteQuery({
+    queryKey: ['public', 'sources', draft.sourceType, !!first],
+    initialPageParam: first ? 2 : 1,
+    queryFn: ({ pageParam, signal }) =>
+      api<PublicSources>('/public/sources?' + sourceParams(draft.sourceType, '', pageParam), { signal }),
+    getNextPageParam: (last) => last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    enabled: LIVE && !first,
+    retry: false,
+    gcTime: 0,
+  })
+  const rows = LIVE ? [] : published(data.items)
+  const sources = LIVE
+    ? [...(first?.items ?? []), ...(additional.data?.pages.flatMap((page) => page.items) ?? [])]
+    : data.sources.filter(
+        (s) =>
+          rows.some((item) => item.sourceIds.includes(s.id)) &&
+          (!draft.sourceType || draft.sourceType === s.type),
+      )
+  const selected = first?.selected
+  if (selected && !sources.some((s) => s.id === selected.id)) sources.unshift(selected)
+  const more = additional.data ? additional.hasNextPage : first && first.total > first.pageSize
   function submit(e: FormEvent) {
     e.preventDefault()
     if (draft.from && draft.to && draft.from > draft.to) {
@@ -85,8 +108,11 @@ function FilterForm({ active, apply }: FilterProps) {
       </label>
       <label>
         المصدر
-        <select {...field('sourceId')}>
+        <select {...field('sourceId')} disabled={LIVE && !first && additional.isPending}>
           <option value="">جميع المصادر</option>
+          {draft.sourceId && !sources.some((s) => s.id === draft.sourceId) && (
+            <option value={draft.sourceId} disabled>مصدر غير متاح</option>
+          )}
           {sources.map((s) => (
             <option key={s.id} value={s.id}>
               {s.title}
@@ -94,6 +120,20 @@ function FilterForm({ active, apply }: FilterProps) {
           ))}
         </select>
       </label>
+      {LIVE && additional.isError && (
+        <div role="alert">
+          تعذّر تحميل المصادر.
+          <Button type="button" variant="ghost" onClick={() => void additional.fetchNextPage()}>
+            إعادة المحاولة
+          </Button>
+        </div>
+      )}
+      {LIVE && !additional.isError && (more || additional.isFetching) && (
+        <Button type="button" variant="ghost" disabled={additional.isFetching}
+          onClick={() => void additional.fetchNextPage()}>
+          {additional.isFetching ? 'جارٍ تحميل المصادر…' : 'تحميل المزيد من المصادر'}
+        </Button>
+      )}
       <label>
         المنطقة أو السياق
         <input maxLength={200} {...field('region')} placeholder="مثل بلاد الشام" />
@@ -125,15 +165,16 @@ function FilterForm({ active, apply }: FilterProps) {
     </form>
   )
 }
-export default function ArchiveView() {
+export default function ArchiveView({ initial }: { initial?: ArchiveData }) {
   const search = useSearchParams(),
     router = useRouter()
   const { data, ready, logSearch } = usePreview()
   const [open, setOpen] = useState(false)
+  const [pending, startTransition] = useTransition()
   const query = search.toString()
   const active = { ...blank }
   for (const field of Object.keys(blank) as (keyof Filters)[])
-    active[field] = search.get(field) ?? blank[field]
+    active[field] = search.get(field) || blank[field]
   const recorded = useRef('')
   const results = useRef<HTMLElement>(null)
   const previousPage = useRef(search.get('page'))
@@ -144,17 +185,20 @@ export default function ArchiveView() {
     }
   }, [search])
   useEffect(() => {
-    if (!ready) return
+    if (LIVE || !ready) return
     const value = (active.q + ' ' + active.keyword).trim()
     if (value && value !== recorded.current) logSearch(value)
     recorded.current = value
   }, [ready, active.q, active.keyword, logSearch])
-  const rows = publicResults(data, active)
-  const pageSize = 6
-  const page = Math.max(
+  const preview = LIVE ? [] : publicResults(data, active)
+  const total = initial?.results.total ?? preview.length
+  const pageSize = ARCHIVE_SIZE
+  const page = initial?.results.page ?? Math.max(
     1,
-    Math.min(Math.ceil(rows.length / pageSize), Math.floor(Number(search.get('page'))) || 1),
+    Math.min(Math.ceil(total / pageSize), Math.floor(Number(search.get('page'))) || 1),
   )
+  const rows = LIVE ? initial?.results.items ?? [] :
+    previewCards(data, preview.slice((page - 1) * pageSize, page * pageSize))
   const chips = (Object.keys(blank) as (keyof Filters)[]).filter((k) => k !== 'sort' && !!active[k])
   function change(filters: Filters, nextPage = 1) {
     const params = new URLSearchParams()
@@ -162,12 +206,14 @@ export default function ArchiveView() {
       if (value && value !== blank[key as keyof Filters]) params.set(key, value)
     if (nextPage > 1) params.set('page', String(nextPage))
     setOpen(false)
-    router.push('/archive' + (params.size ? '?' + params.toString() : ''))
+    startTransition(() => router.push('/archive' + (params.size ? '?' + params.toString() : '')))
   }
   function chip(k: keyof Filters) {
     const term = active[k]
     if (k === 'categoryId' || k === 'subcategoryId')
-      return data.categories.find((c) => c.id === term && c.isActive)?.nameAr || 'تصنيف غير متاح'
+      return (LIVE ? initial?.categories.find((c) => c.id === term) :
+        data.categories.find((c) => c.id === term && c.isActive))?.nameAr || 'تصنيف غير متاح'
+    if (LIVE && k === 'sourceId') return initial?.sources.selected?.title || 'مصدر غير متاح'
     if (k === 'sourceId')
       return (
         data.sources.find(
@@ -178,7 +224,7 @@ export default function ArchiveView() {
       return Object.entries(SOURCE_TYPE_LABELS_AR).find(([key]) => key === term)?.[1] ?? 'نوع المصدر'
     return (k === 'from' ? 'من ' : k === 'to' ? 'إلى ' : '') + term
   }
-  const form = <FilterForm key={query} active={active} apply={change} />
+  const form = <FilterForm key={query} active={active} apply={change} initial={initial} />
   return (
     <>
       <div className="catalogue-tools">
@@ -200,9 +246,9 @@ export default function ArchiveView() {
           <Dialog open={open} title="تصفية النتائج" onClose={() => setOpen(false)}>
             {form}
           </Dialog>
-          <section className="result-area" ref={results}>
+          <section className="result-area" ref={results} aria-busy={pending}>
             <div className="result-head">
-              <h2 aria-live="polite">{amount(rows.length)}</h2>
+              <h2 aria-live="polite">{pending ? 'جارٍ البحث…' : amount(total)}</h2>
               <label>
                 الترتيب
                 <select value={active.sort} onChange={(e) => change({ ...active, sort: e.target.value })}>
@@ -235,9 +281,9 @@ export default function ArchiveView() {
             )}
             {rows.length ? (
               <>
-                <Records rows={rows.slice((page - 1) * pageSize, page * pageSize)} />
+                <Records rows={rows} />
                 <Pagination
-                  total={rows.length}
+                  total={total}
                   page={page}
                   pageSize={pageSize}
                   onChange={(p) => change(active, p)}

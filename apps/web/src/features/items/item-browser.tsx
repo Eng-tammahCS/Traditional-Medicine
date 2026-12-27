@@ -234,13 +234,14 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
               title: 'الإجراء',
               cell: (item) => {
                 const edit = mode === 'items' && editable(item, user) && !reviewed(item)
+                const action = edit ? 'تعديل' : queue ? 'مراجعة' : warnings ? 'المحاذير' : 'التفاصيل'
                 return (
                   <Link
                     className={styles.action}
                     href={'/items/' + item.id + (edit ? '/edit' : warnings ? '#safety' : '')}
-                    aria-label={(edit ? 'تعديل ' : 'عرض ') + item.title}
                   >
-                    {edit ? 'تعديل' : queue ? 'مراجعة' : warnings ? 'المحاذير' : 'التفاصيل'}
+                    {action}
+                    <span className="sr-only">، {item.title}</span>
                   </Link>
                 )
               },

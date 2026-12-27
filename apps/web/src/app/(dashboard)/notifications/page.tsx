@@ -10,9 +10,10 @@ import { Paged, Switches } from '@/features/overview/desk'
 import { notificationsFor, number } from '@/features/overview/summary'
 import s from '@/features/overview/overview.module.css'
 import { date, useLibrary } from '@/lib/store'
+import { send } from '@/lib/api'
 
 export default function NotificationsPage() {
-  const { user, data, commit, pending } = useLibrary()
+  const { user, data, commit, pending, live, runLive } = useLibrary()
   const router = useRouter()
   const messages = notificationsFor(data, user.id)
   const unread = messages.filter((n) => !n.readAt)
@@ -25,6 +26,13 @@ export default function NotificationsPage() {
     if (busy || pending) return
     setBusy(jumpTo ? 'open-' + id : (id ?? 'all'))
     try {
+      const success = id ? 'تم تحديد الإشعار كمقروء.' : 'تم تحديد جميع الإشعارات كمقروءة.'
+      if (live) {
+        const path = id ? '/notifications/' + id + '/read' : '/notifications/read-all'
+        const saved = await runLive(() => send(path, 'PATCH'), success)
+        if (saved && jumpTo) router.push('/items/' + jumpTo)
+        return
+      }
       const saved = await commit(
         id ? 'قراءة إشعار' : 'قراءة جميع الإشعارات',
         id ?? user.id,
@@ -34,7 +42,7 @@ export default function NotificationsPage() {
             if (notice.userId === user.id && !notice.readAt && (!id || notice.id === id)) notice.readAt = now
           }
         },
-        id ? 'تم تحديد الإشعار كمقروء.' : 'تم تحديد جميع الإشعارات كمقروءة.',
+        success,
       )
       if (saved && jumpTo) router.push('/items/' + jumpTo)
     } finally {

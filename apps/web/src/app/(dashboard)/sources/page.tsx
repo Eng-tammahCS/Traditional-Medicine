@@ -20,7 +20,8 @@ export default function SourcesPage() {
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
   const [files, setFiles] = useState('')
-  const [details, setDetails] = useState<Source | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const details = data.sources.find((row) => row.id === selected)
   const [editing, setEditing] = useState<Source | 'new' | null>(null)
   const filtered = !!(query || type || files)
   const reset = () => {
@@ -88,7 +89,7 @@ export default function SourcesPage() {
               title: 'المصدر',
               cell: (s) => (
                 <>
-                  <button className={styles.link} onClick={() => setDetails(s)}>
+                  <button className={styles.link} onClick={() => setSelected(s.id)}>
                     {s.title}
                   </button>
                   <p className={styles.caption}>{s.author || 'المؤلف غير محدّد'}</p>
@@ -107,7 +108,7 @@ export default function SourcesPage() {
                   <button
                     className={styles.link}
                     aria-label={'مرفقات ' + s.title}
-                    onClick={() => setDetails(s)}
+                    onClick={() => setSelected(s.id)}
                   >
                     <Paperclip size={17} />
                     {s.attachments.length.toLocaleString('ar')}
@@ -120,7 +121,7 @@ export default function SourcesPage() {
               title: 'الإجراءات',
               cell: (s) => (
                 <div className={styles.rowActions}>
-                  <Button variant="secondary" onClick={() => setDetails(s)} aria-label={'عرض ' + s.title}>
+                  <Button variant="secondary" onClick={() => setSelected(s.id)} aria-label={'عرض ' + s.title}>
                     عرض
                   </Button>
                   {editableSource(data, user, s) && (
@@ -138,10 +139,10 @@ export default function SourcesPage() {
       {details && (
         <SourceDetails
           source={details}
-          close={() => setDetails(null)}
+          close={() => setSelected(null)}
           edit={() => {
             setEditing(details)
-            setDetails(null)
+            setSelected(null)
           }}
         />
       )}

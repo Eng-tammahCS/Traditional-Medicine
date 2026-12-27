@@ -14,9 +14,17 @@ export class LoginDto extends EmailDto {
   delivery?: 'cookie' | 'bearer';
 }
 
+export class SessionAccountDto extends AccountResponseDto {
+  @ApiProperty({
+    type: 'integer', minimum: 1, example: 15728640,
+    description: 'الحد الأقصى لحجم المرفق الواحد بالبايت وفق إعدادات الخادم.',
+  })
+  maxAttachmentBytes: number;
+}
+
 export class LoginResponseDto {
-  @ApiProperty({ type: AccountResponseDto })
-  user: AccountResponseDto;
+  @ApiProperty({ type: SessionAccountDto })
+  user: SessionAccountDto;
 
   @ApiPropertyOptional({ format: 'jwt', description: 'رمز الجلسة عند اختيار bearer فقط.' })
   accessToken?: string;

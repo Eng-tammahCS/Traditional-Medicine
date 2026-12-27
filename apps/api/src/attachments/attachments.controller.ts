@@ -1,5 +1,5 @@
 import {
-  applyDecorators, Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, UploadedFile, UseInterceptors,
+  applyDecorators, Body, Controller, Headers, Get, Header, Param, ParseUUIDPipe, Post, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -8,6 +8,7 @@ import {
 } from '@nestjs/swagger';
 import { RoleCode } from '@traditional-medicine/shared';
 import { Actor, ApiAuthenticated, CurrentUser, Public, Roles } from '../common/access';
+import { VersionedWrite } from '../common/concurrency';
 import { AttachmentUploadDto, AttachmentUploadForm, UploadedAttachmentDto } from './attachment.dto';
 import { AttachmentsService } from './attachments.service';
 
@@ -37,12 +38,14 @@ export class AttachmentsController {
   @ApiCreatedResponse({ type: UploadedAttachmentDto, description: 'حُفظ المرفق ورُبط بمادة أو مصدر واحد.' })
   @ApiResponse({ status: 413, description: 'تجاوز حجم الملف الحد المسموح.' })
   @ApiResponse({ status: 415, description: 'نوع الملف أو محتواه غير مسموح.' })
+  @VersionedWrite()
   upload(
     @CurrentUser() actor: Actor,
     @Body() dto: AttachmentUploadDto,
     @UploadedFile() file: Express.Multer.File,
+    @Headers('if-match') expected?: string,
   ) {
-    return this.attachments.upload(actor, dto, file);
+    return this.attachments.upload(actor, dto, file, expected);
   }
 
   @Get('attachments/:id')

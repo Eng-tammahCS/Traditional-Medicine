@@ -208,6 +208,11 @@
   background-color: var(--background-muted);
 }
 
+:global(html[data-theme='dark']) .pickFile:is(:hover, :focus-within) {
+  background-color: color-mix(in oklch, var(--primary) 10%, var(--card));
+  border-color: var(--primary);
+}
+
 .pickFile input {
   position: absolute;
   inset: 0;
@@ -234,7 +239,7 @@ label.checkbox {
 }
 
 .error {
-  color: var(--danger-crimson);
+  color: var(--danger);
   font-weight: 500;
 }
 

@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Headers, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ItemPage, ItemResult } from '../knowledge-items/item.responses';
 import { KnowledgeItemStatus, RoleCode } from '@traditional-medicine/shared';
 import { ApiAuthenticated, CurrentUser, Roles, type Actor } from '../common/access';
+import { VersionedWrite } from '../common/concurrency';
 import { ReviewDto } from '../knowledge-items/item.dto';
 import { ItemStateMachineService } from '../knowledge-items/item-state-machine.service';
 import { KnowledgeItemsService } from '../knowledge-items/knowledge-items.service';
@@ -29,7 +30,13 @@ export class ReviewsController {
   @ApiCreatedResponse({ type: ItemResult, description: 'حالة المادة بعد حفظ القرار وإشعار الموثق.' })
   @Roles(RoleCode.SCIENTIFIC_REVIEWER)
   @ApiOperation({ summary: 'تسجيل قرار المراجعة وإشعار الموثق' })
-  review(@CurrentUser() actor: Actor, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewDto) {
-    return this.workflow.change(id, actor, { kind: 'review', decision: dto.decision, notes: dto.notes });
+  @VersionedWrite()
+  review(
+    @CurrentUser() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReviewDto,
+    @Headers('if-match') expected?: string,
+  ) {
+    return this.workflow.change(id, actor, { kind: 'review', decision: dto.decision, notes: dto.notes }, expected);
   }
 }

@@ -6,6 +6,10 @@ import {
 } from '@traditional-medicine/shared';
 import type { Actor } from '../common/access';
 
+function hasText(value: string | null | undefined) {
+  return /[^\s\p{C}\p{M}]/u.test(normalizeArabicText(value ?? ''));
+}
+
 export type Command =
   | { kind: 'submit' }
   | { kind: 'review'; decision: ReviewDecision; notes?: string }
@@ -101,7 +105,7 @@ export function planTransition(item: ItemAccess, actor: Actor, command: Command)
   if (!rule.allowedRoles.includes(actor.role)) throw new ForbiddenException('الإجراء غير مسموح لهذا الدور');
 
   const memo = ('reason' in command ? command.reason : command.kind === 'review' ? command.notes : '')?.trim();
-  if (rule.requiresNotesOrReason && !memo) {
+  if (rule.requiresNotesOrReason && !hasText(memo)) {
     throw new BadRequestException('يجب تسجيل الملاحظات أو سبب الإجراء');
   }
   return { to, action: ACTIONS[command.kind], note: memo || null, label: ITEM_STATUS_LABELS_AR[to] };
@@ -110,7 +114,7 @@ export function planTransition(item: ItemAccess, actor: Actor, command: Command)
 export function requireItemFields(
   item: Pick<KnowledgeItem, 'title' | 'description' | 'primaryCategoryId'>,
 ) {
-  if (!normalizeArabicText(item.title) || !normalizeArabicText(item.description ?? '') || !item.primaryCategoryId) {
+  if (!hasText(item.title) || !hasText(item.description) || !item.primaryCategoryId) {
     throw new BadRequestException('يلزم عنوان ووصف وتصنيف رئيسي للمادة');
   }
 }

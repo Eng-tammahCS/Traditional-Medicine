@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Plus, Warning } from '@phosphor-icons/react'
 import { Button, Dialog, WarningCallout } from '@/components/ui'
+import { saveSafety } from '@/lib/item-actions'
 import { date, id, useLibrary } from '@/lib/store'
 import {
   WARNING_SEVERITY_LABELS_AR,
@@ -53,7 +54,7 @@ export function WarningEditor({
       >
         <label>
           درجة الأهمية
-          <select value={severity} onChange={(event) => setSeverity(event.target.value as Severity)}>
+          <select disabled={pending} value={severity} onChange={(event) => setSeverity(event.target.value as Severity)}>
             {Object.entries(WARNING_SEVERITY_LABELS_AR).map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
@@ -66,6 +67,7 @@ export function WarningEditor({
           <textarea
             required
             rows={4}
+            disabled={pending}
             maxLength={2000}
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -103,10 +105,14 @@ export function Warnings({ warnings }: { warnings: ItemWarning[] }) {
 }
 
 export function ItemSafety({ item }: { item: Item }) {
-  const { user, pending, commit } = useLibrary()
+  const { user, pending, commit, live, runLive } = useLibrary()
   const [open, setOpen] = useState(false)
   const allowed = safety(item, user)
   function apply(warning?: ItemWarning) {
+    if (live) return runLive(
+      () => saveSafety(item, warning),
+      warning ? 'أُضيف المحذور' : 'حُدّثت علامة اكتمال المعلومات',
+    )
     const note = warning
       ? 'إضافة محذور سلامة'
       : item.isIncomplete

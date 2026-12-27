@@ -3,6 +3,7 @@ import { KnowledgeItem, Prisma } from '@prisma/client';
 import { AuditAction, KnowledgeItemStatus as Status, ReviewDecision } from '@traditional-medicine/shared';
 import { AuditService } from '../audit/audit.service';
 import type { Actor } from '../common/access';
+import { requireUnchanged } from '../common/concurrency';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { contentFields, hasItemChanges, syncItemLinks, validateClassification } from './item-content';
@@ -29,14 +30,14 @@ export class ItemStateMachineService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  change(id: string, actor: Actor, command: Command) {
+  change(id: string, actor: Actor, command: Command, expected?: string) {
     return this.db.$transaction(async tx => {
       const item = await lockItem(tx, id);
-      return this.transition(tx, item, actor, command);
+      return this.transition(tx, item, actor, command, expected);
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
-  edit(id: string, actor: Actor, dto: UpdateItemDto) {
+  edit(id: string, actor: Actor, dto: UpdateItemDto, expected?: string) {
     const fields = Object.entries(dto).filter(([key, value]) => key !== 'reason' && value !== undefined)
       .map(([key]) => key);
     if (!fields.length) throw new BadRequestException('لم تُحدّد بيانات لتعديلها');
@@ -45,9 +46,10 @@ export class ItemStateMachineService {
       const item = await lockItem(tx, id);
       if (isReviewed(item.status)) {
         // Never save edited content under the previous approval, even momentarily.
-        return this.transition(tx, item, actor, { kind: 'return', reason: dto.reason ?? '' }, dto);
+        return this.transition(tx, item, actor, { kind: 'return', reason: dto.reason ?? '' }, expected, dto);
       }
       requirePreparation(item, actor);
+      requireUnchanged(expected, item.version);
       const next = projectedContent(item, dto);
       if (item.status !== Status.DRAFT) requireItemFields(next);
       await validateClassification(tx, next);
@@ -65,9 +67,11 @@ export class ItemStateMachineService {
   }
 
   private async transition(
-    tx: Prisma.TransactionClient, current: KnowledgeItem, actor: Actor, command: Command, edit?: UpdateItemDto,
+    tx: Prisma.TransactionClient, current: KnowledgeItem, actor: Actor, command: Command,
+    expected?: string, edit?: UpdateItemDto,
   ) {
     const { to, action, note, label } = planTransition(current, actor, command);
+    requireUnchanged(expected, current.version);
     const { id, status: from } = current;
     if (from === Status.NEEDS_REVISION && command.kind === 'submit') {
       // Only a saved change within this review round qualifies, including a file, warning or linked source.

@@ -25,6 +25,7 @@ import { ROLE_LABELS_AR } from '@/lib/types'
 import { usePreview } from '@/lib/store'
 import { canEnter } from '@/lib/permissions'
 import { Brand } from '@/components/brand'
+import { ThemeToggle } from '@/components/theme'
 import { Dialog, Empty, Failure, RtlIcon, Skeleton } from '@/components/ui'
 import './dashboard.css'
 
@@ -43,7 +44,7 @@ const routes: [string, string, Icon][] = [
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname(),
     router = useRouter()
-  const { data, account, ready, failed, retry, logout } = usePreview()
+  const { data, live, account, ready, failed, retry, logout, refreshFailed, unreadCount } = usePreview()
   const [menu, setMenu] = useState(false)
   useEffect(() => {
     if (ready && !account) router.replace('/login')
@@ -66,7 +67,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <Skeleton />
       </div>
     )
-  const unread = data.notifications.filter((n) => n.userId === account.id && !n.readAt).length
+  const unread = unreadCount ?? data.notifications.filter((n) => n.userId === account.id && !n.readAt).length
   function navigation() {
     return (
       <>
@@ -136,7 +137,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             )}
           </nav>
           <div className="work-account">
-            <span className="preview-flag">وضع تجريبي</span>
+            {!live && <span className="preview-flag">وضع تجريبي</span>}
+            <ThemeToggle />
             <Link
               href="/notifications"
               className="icon-button work-bell"
@@ -145,8 +147,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <Bell size={23} />
               {unread > 0 && <span>{unread}</span>}
             </Link>
-            <Link href="/profile" className="user-link" aria-label={'الملف الشخصي، ' + account.fullName}>
-              <span>{account.fullName.slice(0, 1)}</span>
+            <Link href="/profile" className="user-link">
+              <span aria-hidden>{account.fullName.slice(0, 1)}</span>
+              <strong className="sr-only">الملف الشخصي</strong>
               <div>
                 <strong>{account.fullName}</strong>
                 <small>{ROLE_LABELS_AR[account.role]}</small>
@@ -155,6 +158,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="workspace" id="content" key={account.id + ':' + account.role}>
+          {refreshFailed && (
+            <div className="actions" role="status">
+              تعذّر تحديث البيانات. قد تكون بعض المعلومات قديمة.
+              <button className="btn btn-secondary" type="button" onClick={retry}>إعادة المحاولة</button>
+            </div>
+          )}
           {canEnter(pathname, account.role) ? (
             children
           ) : (

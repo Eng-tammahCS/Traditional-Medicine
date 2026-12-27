@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { Eye, EyeSlash, FloppyDisk, Key } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { identityProblem } from '@/lib/account'
+import { ApiError, send } from '@/lib/api'
+import { dirtyFields } from '@/features/management/dirty-fields'
 import { Button, PageHeader } from '@/components/ui'
 import s from '@/features/overview/overview.module.css'
 import { checkPassword, date, setPassword, useLibrary } from '@/lib/store'
@@ -12,7 +14,7 @@ import { ROLE_LABELS_AR } from '@/lib/types'
 type Problem = { field: string; message: string }
 
 export default function ProfilePage() {
-  const { user, data, pending, commit, logout } = useLibrary()
+  const { user, data, pending, commit, logout, live, runLive } = useLibrary()
   const [busy, setBusy] = useState<'profile' | 'password' | null>(null)
   const [problem, setProblem] = useState<Problem>()
   const [reveal, setReveal] = useState(false)
@@ -63,6 +65,13 @@ export default function ProfilePage() {
     }
     setBusy('profile')
     try {
+      if (live) {
+        await runLive(
+          () => send('/auth/me/profile', 'PATCH', dirtyFields(user, { fullName, email })),
+          'حُفظت بياناتك الشخصية.',
+        )
+        return
+      }
       await commit(
         'تعديل الملف الشخصي',
         user.id,
@@ -99,6 +108,17 @@ export default function ProfilePage() {
       return fail('confirmation', 'أعد إدخال كلمة المرور الجديدة كما كتبتها أول مرة.')
     setBusy('password')
     try {
+      if (live) {
+        await send('/auth/me/password', 'PATCH', { currentPassword: old, newPassword: next })
+        form.reset()
+        try {
+          localStorage.setItem('tm:session-change', crypto.randomUUID())
+        } catch {
+          // Browsers can block storage even though the server has revoked all sessions.
+        }
+        window.location.replace('/login')
+        return
+      }
       if (!(await checkPassword(user.id, old)))
         return fail('currentPassword', 'كلمة المرور الحالية غير صحيحة. حاول مجددًا.')
       await setPassword(user.id, next)
@@ -111,8 +131,13 @@ export default function ProfilePage() {
       )
       if (!logged) toast.warning('تغيّرت كلمة المرور، لكن تعذّر تسجيل العملية في سجل التدقيق.')
       logout()
-    } catch {
-      toast.error('تعذّر تحديث كلمة المرور. تحقق من إتاحة التخزين في المتصفح وحاول مجددًا.')
+    } catch (error) {
+      if (live) {
+        if (error instanceof ApiError && error.status === 400) return fail('currentPassword', error.message)
+        toast.error(error instanceof ApiError ? error.message : 'تعذّر تحديث كلمة المرور. جرّب مجددًا.')
+      } else {
+        toast.error('تعذّر تحديث كلمة المرور. تحقق من إتاحة التخزين في المتصفح وحاول مجددًا.')
+      }
     } finally {
       setBusy(null)
     }

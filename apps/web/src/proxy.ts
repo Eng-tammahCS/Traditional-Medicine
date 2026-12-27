@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { LIVE } from './lib/mode'
 
-// Stage 2 navigation guard. The preview cookie is only a hint, never a server credential.
+// A cookie only hints that a session exists. Nest checks the signature, account and role on every request.
 export function proxy(request: NextRequest) {
-  if (!request.cookies.get('tm_preview')?.value) {
+  if (!request.cookies.get(LIVE ? 'tm_session' : 'tm_preview')?.value) {
     const target = new URL('/login', request.url)
     target.searchParams.set('next', request.nextUrl.pathname)
     return NextResponse.redirect(target)

@@ -2,11 +2,14 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { REVIEW_DECISION_LABELS_AR, ReviewDecision } from '@traditional-medicine/shared'
 import { Empty, PageHeader } from '@/components/ui'
+import { api } from '@/lib/api'
 import { visible } from '@/features/items/rules'
 import { ItemLedger, Paged, StatusSummary, Switches } from '@/features/overview/desk'
 import { ActivityReport, CategoryReport, PublicationReport, SearchReport } from '@/features/overview/reports'
-import { decisionLabels, number, reviewHistory } from '@/features/overview/summary'
+import { number, reviewHistory, type Decision } from '@/features/overview/summary'
+import { usePagedReport, useReport } from '@/features/overview/use-report'
 import s from '@/features/overview/overview.module.css'
 import { date, useLibrary } from '@/lib/store'
 import type { Status } from '@/lib/types'
@@ -59,6 +62,11 @@ function Reports({ admin }: { admin: boolean }) {
 function ResearchReport() {
   const { user, data } = useLibrary()
   const [status, setStatus] = useState<Status>()
+  const { result, feedback } = useReport('mine', (signal) =>
+    api<{ status: Status; _count: number }[]>('/reports/mine', { signal }),
+  )
+  if (feedback) return feedback
+  const counts = result && Object.fromEntries(result.map((row) => [row.status, row._count]))
   const items = data.items
     .filter((i) => i.authorId === user.id)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -92,24 +100,52 @@ function ResearchReport() {
             </button>
           )}
         </ItemLedger>
-        <StatusSummary items={items} selected={status} onSelect={setStatus} />
+        <StatusSummary items={items} counts={counts} selected={status} onSelect={setStatus} />
       </div>
     </div>
   )
 }
 
+type ReviewRow = {
+  id: string
+  itemId: string
+  item: { title: string }
+  createdAt: string
+  decision: ReviewDecision
+}
+
+const decisionFor: Record<Decision, ReviewDecision> = {
+  APPROVED: ReviewDecision.APPROVE,
+  NEEDS_REVISION: ReviewDecision.REQUEST_REVISION,
+  REJECTED: ReviewDecision.REJECT,
+}
+
 function ReviewReport() {
   const { data, user } = useLibrary()
-  const rows = reviewHistory(data.items.filter((i) => visible(i, user))).filter((r) => r.actorId === user.id)
+  const [selected, setSelected] = useState<'all' | ReviewDecision>('all')
+  const { result, feedback } = useReport('mine', (signal) =>
+    api<{ decision: ReviewDecision; _count: number }[]>('/reports/mine', { signal }),
+  )
+  const history = usePagedReport<ReviewRow>('my-reviews' + (selected === 'all' ? '' : '?decision=' + selected))
+  if (feedback) return feedback
+  const rows: ReviewRow[] = result ? [] : reviewHistory(data.items.filter((i) => visible(i, user)))
+    .filter((r) => r.actorId === user.id)
+    .map((r) => ({ ...r, itemId: r.item.id, decision: decisionFor[r.toStatus] }))
+  const total = result?.reduce((sum, row) => sum + row._count, 0) ?? rows.length
+  const count = (key: ReviewDecision) => result
+    ? result.find((row) => row.decision === key)?._count ?? 0
+    : rows.filter((r) => r.decision === key).length
   const choices = [
-    ['all', 'الكل (' + number(rows.length) + ')'],
-    ...Object.entries(decisionLabels).map(
-      ([key, label]) =>
-        [key, label + ' (' + number(rows.filter((r) => r.toStatus === key).length) + ')'] as const,
+    ['all', 'الكل (' + number(total) + ')'],
+    ...Object.values(ReviewDecision).map(
+      (key) => [key, REVIEW_DECISION_LABELS_AR[key] + ' (' + number(count(key)) + ')'] as const,
     ),
   ] as const
-  const [selected, setSelected] = useState('all')
-  const filtered = rows.filter((r) => selected === 'all' || r.toStatus === selected)
+  const filtered = history.rows ?? rows.filter((r) => selected === 'all' || r.decision === selected)
+  function select(key: 'all' | ReviewDecision) {
+    history.setPage(1)
+    setSelected(key)
+  }
   return (
     <div className="stack">
       <PageHeader title="ملخص قراراتي" description="قد تظهر المادة أكثر من مرة إذا عادت إلى المراجعة.">
@@ -117,25 +153,25 @@ function ReviewReport() {
           طابور المراجعة
         </Link>
       </PageHeader>
-      <Switches label="نوع القرار" options={choices} selected={selected} onSelect={setSelected} />
+      <Switches label="نوع القرار" options={choices} selected={selected} onSelect={select} />
       <section className="panel">
         <div className={s.heading}>
           <h2>سجل قرارات المراجعة</h2>
         </div>
-        {filtered.length ? (
-          <Paged key={selected} rows={filtered}>
+        {history.feedback ?? (filtered.length ? (
+          <Paged key={selected} rows={filtered} pagination={history.pagination}>
             {(page) => (
               <ul className={s.ledger}>
                 {page.map((r) => (
                   <li key={r.id}>
-                    <Link className={s.row} href={'/items/' + r.item.id}>
+                    <Link className={s.row} href={'/items/' + r.itemId}>
                       <div>
                         <strong>{r.item.title}</strong>
                         <div className={s.byline}>
                           <time dateTime={r.createdAt}>{date(r.createdAt)}</time>
                         </div>
                       </div>
-                      <span>{decisionLabels[r.toStatus]}</span>
+                      <span>{REVIEW_DECISION_LABELS_AR[r.decision]}</span>
                     </Link>
                   </li>
                 ))}
@@ -144,8 +180,8 @@ function ReviewReport() {
           </Paged>
         ) : (
           <Empty title="لا توجد قرارات في هذه القائمة">
-            {rows.length ? (
-              <button className="btn btn-secondary" onClick={() => setSelected('all')}>
+            {total ? (
+              <button className="btn btn-secondary" onClick={() => select('all')}>
                 عرض كل القرارات
               </button>
             ) : (
@@ -154,7 +190,7 @@ function ReviewReport() {
               </Link>
             )}
           </Empty>
-        )}
+        ))}
       </section>
     </div>
   )

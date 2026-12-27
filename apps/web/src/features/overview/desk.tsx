@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { Empty, Pagination, StatusBadge } from '@/components/ui'
 import { date, useLibrary } from '@/lib/store'
 import type { Item, Status } from '@/lib/types'
@@ -33,13 +33,23 @@ export function Switches<K extends string>({
 export function Paged<T>({
   rows,
   size = 8,
+  pagination,
   children,
 }: {
   rows: T[]
   size?: number
+  pagination?: ComponentProps<typeof Pagination>
   children: (page: T[], start: number) => ReactNode
 }) {
   const [page, setPage] = useState(1)
+  if (pagination) {
+    return (
+      <>
+        {children(rows, (pagination.page - 1) * pagination.pageSize)}
+        <Pagination {...pagination} />
+      </>
+    )
+  }
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)))
   const start = (current - 1) * size
   return (
@@ -60,13 +70,16 @@ export function Bar({ count, max }: { count: number; max: number }) {
 
 export function StatusSummary({
   items,
+  counts,
   selected,
   onSelect,
 }: {
   items: Item[]
+  counts?: Partial<Record<Status, number>>
   selected?: Status
   onSelect: (status?: Status) => void
 }) {
+  const total = counts ? Object.values(counts).reduce((sum, n) => sum + n, 0) : items.length
   function filter(status?: Status) {
     onSelect(status)
     if (window.matchMedia('(max-width: 72rem)').matches) {
@@ -79,12 +92,12 @@ export function StatusSummary({
       <div className={s.heading}>
         <h2>حالات المواد</h2>
         <button type="button" className={s.inlineLink} aria-pressed={!selected} onClick={() => filter()}>
-          الكل ({number(items.length)})
+          الكل ({number(total)})
         </button>
       </div>
       <div className={s.filters} role="group" aria-label="تصفية المواد حسب الحالة">
         {statusOrder.map((status) => {
-          const count = items.filter((i) => i.status === status).length
+          const count = counts ? counts[status] ?? 0 : items.filter((i) => i.status === status).length
           return (
             <button
               type="button"
@@ -93,7 +106,7 @@ export function StatusSummary({
               onClick={() => filter(selected === status ? undefined : status)}
             >
               <StatusBadge status={status} />
-              <Bar count={count} max={items.length} />
+              <Bar count={count} max={total} />
               <strong>{number(count)}</strong>
             </button>
           )

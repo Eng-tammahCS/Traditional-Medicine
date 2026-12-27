@@ -190,15 +190,30 @@ describe('Categories, sources and files', () => {
     await expect(openFile({ ...data, storageKey: '../outside' })).rejects.toMatchObject({ status: 404 });
   });
 
+  it('rejects stale item or source writes before saving or auditing anything', async () => {
+    db.$queryRaw.mockResolvedValueOnce([{ ...item, version: 2 }])
+      .mockResolvedValueOnce([{ createdById: userId, updatedAt: new Date(100) }])
+      .mockResolvedValueOnce([]);
+    await upload().set('If-Match', '"1"').expect(412);
+    await request(app.getHttpServer()).patch('/sources/' + targetId)
+      .set('Authorization', auth).set('If-Match', '"' + new Date(0).toISOString() + '"')
+      .send({ title: 'عنوان آخر' }).expect(412);
+    expect(db.source.update).not.toHaveBeenCalled();
+    expect(db.attachment.create).not.toHaveBeenCalled();
+    expect(db.auditLog.create).not.toHaveBeenCalled();
+  });
+
   it('links a source file only to its source and records the change for each draft', async () => {
-    db.$queryRaw.mockResolvedValueOnce([{ createdById: userId }])
+    db.$queryRaw.mockResolvedValueOnce([{ createdById: userId, updatedAt: new Date(0) }])
       .mockResolvedValueOnce([item, { ...item, id: randomUUID() }]);
     await request(app.getHttpServer()).post('/attachments/upload').set('Authorization', auth)
+      .set('If-Match', '"' + new Date(0).toISOString() + '"')
       .field('targetType', 'SOURCE').field('targetId', targetId)
       .field('rightsConfirmed', 'true').attach('file', png, 'scan.png').expect(201);
     const data = db.attachment.create.mock.calls[0][0].data;
     expect(data).toMatchObject({ sourceId: targetId, rightsConfirmed: true });
     expect(data.itemId).toBeUndefined();
+    expect(db.source.update.mock.calls[0][0].data.updatedAt.getTime()).toBeGreaterThan(0);
     expect(db.itemRevision.create).toHaveBeenCalledTimes(2);
   });
 });

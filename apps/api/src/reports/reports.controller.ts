@@ -4,8 +4,9 @@ import { RoleCode as Role } from '@traditional-medicine/shared';
 import { Actor, ApiAuthenticated, CurrentUser, Roles } from '../common/access';
 import { PageQueryDto } from '../common/pagination';
 import { ReportsService } from './reports.service';
+import { ReviewQueryDto } from './review-query.dto';
 import {
-  ActivityPage, AuthorCount, CategoryCount, PendingCount, PublicationCounts, ReviewerCount, TermPage,
+  ActivityPage, AuthorCount, CategoryCount, PendingCount, PersonalReviewPage, PublicationCounts, ReviewerCount, TermPage,
 } from './report.responses';
 
 @ApiTags('التقارير')
@@ -45,6 +46,14 @@ export class ReportsController {
   @Roles(Role.SYSTEM_ADMIN)
   @ApiOperation({ summary: 'نشاط المستخدمين والمراجعين حسب سجلات التدقيق' })
   activity(@Query() query: PageQueryDto) { return this.reports.activity(query); }
+
+  @Get('my-reviews')
+  @Roles(Role.SCIENTIFIC_REVIEWER)
+  @ApiOperation({ summary: 'سجل قرارات المراجع الحالي حسب نوع القرار' })
+  @ApiOkResponse({ type: PersonalReviewPage, description: 'عناوين المواد وقرارات المراجع دون ملاحظات داخلية.' })
+  myReviews(@CurrentUser() actor: Actor, @Query() query: ReviewQueryDto) {
+    return this.reports.myReviews(actor.id, query);
+  }
 
   @Get('mine')
   @ApiExtraModels(AuthorCount, ReviewerCount)

@@ -18,6 +18,7 @@ import {
 import { ITEM_STATUS_LABELS_AR, type Status } from '@/lib/types'
 import { DOCUMENTARY_SEAL_TEXT_AR } from '@traditional-medicine/shared'
 import { cn } from '@/lib/utils'
+import { LIVE } from '@/lib/mode'
 
 export function RtlIcon({ icon: Symbol, size = 19, className, ...props }: IconProps & { icon: Icon }) {
   return <Symbol aria-hidden size={size} className={cn('rtl:-scale-x-100 shrink-0', className)} {...props} />
@@ -133,7 +134,7 @@ export function Failure({ retry }: { retry: () => void }) {
     <div role="alert">
       <Empty
         title="تعذّر تحميل البيانات"
-        description="تحقق من إتاحة التخزين المحلي في متصفحك ثم أعد المحاولة."
+        description={LIVE ? 'تحقق من اتصالك بالخادم ثم أعد المحاولة.' : 'تحقق من إتاحة التخزين المحلي في متصفحك ثم أعد المحاولة.'}
       >
         <Button type="button" onClick={retry}>
           إعادة المحاولة

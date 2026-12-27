@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Headers, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ItemDetails, ItemPage, ItemResult, ItemRevisionPage } from './item.responses';
 import { RoleCode } from '@traditional-medicine/shared';
 import { ApiAuthenticated, CurrentUser, Roles, type Actor } from '../common/access';
+import { VersionedWrite } from '../common/concurrency';
 import { PageQueryDto } from '../common/pagination';
 import { CreateItemDto, ItemQueryDto, UpdateItemDto } from './item.dto';
 import { ItemStateMachineService } from './item-state-machine.service';
@@ -54,15 +55,26 @@ export class KnowledgeItemsController {
   @ApiOkResponse({ type: ItemResult, description: 'المادة بعد التعديل وتحديث حالتها.' })
   @Roles(RoleCode.RESEARCHER, RoleCode.CONTENT_MANAGER)
   @ApiOperation({ summary: 'تعديل مادة. تعديل المعتمد أو المنشور يعيدها للمراجعة فورًا' })
-  edit(@CurrentUser() actor: Actor, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateItemDto) {
-    return this.workflow.edit(id, actor, dto);
+  @VersionedWrite()
+  edit(
+    @CurrentUser() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateItemDto,
+    @Headers('if-match') expected?: string,
+  ) {
+    return this.workflow.edit(id, actor, dto, expected);
   }
 
   @Post(':id/submit')
   @ApiCreatedResponse({ type: ItemResult, description: 'المادة المستوفية للمتطلبات بعد إرسالها للمراجعة.' })
   @Roles(RoleCode.RESEARCHER, RoleCode.CONTENT_MANAGER)
   @ApiOperation({ summary: 'إرسال المسودة أو إعادة إرسال المادة بعد التعديل' })
-  submit(@CurrentUser() actor: Actor, @Param('id', ParseUUIDPipe) id: string) {
-    return this.workflow.change(id, actor, { kind: 'submit' });
+  @VersionedWrite()
+  submit(
+    @CurrentUser() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('if-match') expected?: string,
+  ) {
+    return this.workflow.change(id, actor, { kind: 'submit' }, expected);
   }
 }

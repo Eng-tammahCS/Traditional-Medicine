@@ -8,6 +8,7 @@ import { KnowledgeItemStatus, ReviewDecision, WarningSeverity } from '@tradition
 import { ItemFilterDto } from '../search/item-filter';
 
 const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
+const visibleText = /[^\s\p{C}\p{M}\u0640]/u;
 const supplied = (_: unknown, value: unknown) => value !== undefined;
 
 export class ItemQueryDto extends ItemFilterDto {
@@ -22,6 +23,7 @@ export class CreateItemDto {
   @Transform(trim)
   @IsString()
   @Length(1, 300)
+  @Matches(visibleText)
   title: string;
 
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 50000 })
@@ -61,7 +63,7 @@ export class CreateItemDto {
   @IsArray()
   @ArrayMaxSize(50)
   @IsString({ each: true })
-  @Matches(/\S/, { each: true })
+  @Matches(visibleText, { each: true })
   @MaxLength(100, { each: true })
   keywords?: string[];
 
@@ -77,6 +79,7 @@ export class UpdateItemDto extends PartialType(CreateItemDto, { skipNullProperti
   @Transform(trim)
   @IsString()
   @Length(1, 2000)
+  @Matches(visibleText)
   reason?: string;
 }
 
@@ -98,6 +101,7 @@ export class ReasonDto {
   @Transform(trim)
   @IsString()
   @Length(1, 2000)
+  @Matches(visibleText)
   reason: string;
 }
 
@@ -106,6 +110,7 @@ export class WarningDto {
   @Transform(trim)
   @IsString()
   @Length(1, 2000)
+  @Matches(visibleText)
   text: string;
 
   @ApiProperty({ enum: WarningSeverity })

@@ -6,7 +6,7 @@ import {
 } from '@traditional-medicine/shared';
 import { pagination } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
-import { ItemFilterDto, itemFilter } from './item-filter';
+import { itemFilter, PublicSearchDto, PublicSourcesDto } from './item-filter';
 
 const category = { id: true, slug: true, nameAr: true } as const;
 const attachments = {
@@ -28,15 +28,36 @@ const notices = {
 export class SearchService {
   constructor(private readonly db: PrismaService) {}
 
-  categories() {
-    return this.db.category.findMany({
+  async categories() {
+    const published = { where: { status: PUBLIC_VISIBLE_STATUS } };
+    const categories = await this.db.category.findMany({
       where: { isActive: true, OR: [{ parentId: null }, { parent: { isActive: true } }] },
-      select: { ...category, description: true, parentId: true },
+      select: {
+        ...category, description: true, parentId: true,
+        _count: { select: { primaryItems: published, subcategoryItems: published } },
+      },
       orderBy: [{ nameAr: 'asc' }, { id: 'asc' }],
     });
+    return categories.map(({ _count, ...entry }) => ({
+      ...entry, publishedCount: _count.primaryItems + _count.subcategoryItems,
+    }));
   }
 
-  async find(query: ItemFilterDto) {
+  async sources(query: PublicSourcesDto) {
+    const { sourceType: type, page, pageSize, selected } = query;
+    const where = { type, items: { some: { item: { status: PUBLIC_VISIBLE_STATUS } } } };
+    const select = { id: true, title: true, type: true } as const;
+    return this.db.$transaction(async tx => ({
+      page, pageSize,
+      items: await tx.source.findMany({
+        where, select, ...pagination(query), orderBy: [{ normalizedTitle: 'asc' }, { id: 'asc' }],
+      }),
+      total: await tx.source.count({ where }),
+      selected: selected ? await tx.source.findFirst({ where: { ...where, id: selected }, select }) : null,
+    }), { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+
+  async find(query: PublicSearchDto) {
     const { page, pageSize } = query;
     const where: Prisma.KnowledgeItemWhereInput = {
       status: PUBLIC_VISIBLE_STATUS, AND: itemFilter(query),
@@ -44,14 +65,17 @@ export class SearchService {
     const terms = new Set([query.q, query.keyword].map(t => normalizeArabicText(t ?? '')).filter(Boolean));
     const [rows, total] = await this.db.$transaction([
       this.db.knowledgeItem.findMany({
-        where, select: card, ...pagination(query),
-        orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+        where, select: { ...card, _count: { select: { sources: true } } }, ...pagination(query),
+        orderBy: [
+          query.sort === 'title' ? { normalizedTitle: 'asc' } : { publishedAt: query.sort === 'oldest' ? 'asc' : 'desc' },
+          { id: 'asc' },
+        ],
       }),
       this.db.knowledgeItem.count({ where }),
       ...(terms.size ? [this.db.searchLog.createMany({ data: [...terms].map(term => ({ term })) })] : []),
     ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
-    const items = rows.map(({ description, ...item }) => ({
-      ...item, summary: Array.from(description ?? '').slice(0, 240).join(''),
+    const items = rows.map(({ description, _count, ...item }) => ({
+      ...item, sourceCount: _count.sources, summary: Array.from(description ?? '').slice(0, 240).join(''),
       hasAlert: item.isIncomplete || item.warnings.length > 0, documentarySeal: notices.documentarySeal,
     }));
     return { items, total, page, pageSize, ...notices };

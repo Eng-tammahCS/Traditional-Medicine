@@ -58,10 +58,6 @@ class ItemSummary extends ItemResult {
   @ApiProperty() _count: ItemCounts;
 }
 
-export class ItemPage extends PageResult {
-  @ApiProperty({ type: [ItemSummary] }) items: ItemSummary[];
-}
-
 export class WarningResult {
   @ApiProperty(uuid) id: string;
   @ApiProperty(uuid) itemId: string;
@@ -73,6 +69,28 @@ export class WarningResult {
 
 export class ItemWarning extends WarningResult {
   @ApiProperty() author: ItemPerson;
+}
+
+class SourceRef {
+  @ApiProperty(uuid) sourceId: string;
+}
+
+class KeywordName {
+  @ApiProperty() name: string;
+}
+
+class KeywordRef {
+  @ApiProperty() keyword: KeywordName;
+}
+
+class ItemListRow extends ItemSummary {
+  @ApiProperty({ type: [KeywordRef] }) keywords: KeywordRef[];
+  @ApiProperty({ type: [ItemWarning] }) warnings: ItemWarning[];
+  @ApiProperty({ type: [SourceRef] }) sources: SourceRef[];
+}
+
+export class ItemPage extends PageResult {
+  @ApiProperty({ type: [ItemListRow] }) items: ItemListRow[];
 }
 
 class ItemReview {

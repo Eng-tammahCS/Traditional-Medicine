@@ -135,6 +135,29 @@
   max-inline-size: 1500px;
   margin-inline: auto;
 }
+/* The navy in the light palette is a surface here, not a text color. */
+html[data-theme='dark'] .work-side {
+  background: oklch(0.213 0.032 246);
+  border-inline-end: 1px solid var(--border);
+}
+html[data-theme='dark'] .work-side .brand {
+  color: var(--foreground);
+}
+html[data-theme='dark'] .work-mobile .work-links > *:hover {
+  background: color-mix(in oklch, var(--primary) 9%, var(--card));
+}
+html[data-theme='dark'] .work-mobile .work-links [aria-current='page'],
+html[data-theme='dark'] .user-link > span {
+  background: color-mix(in oklch, var(--primary) 16%, var(--card));
+  color: var(--primary);
+}
+html[data-theme='dark'] .work-mobile .work-bottom {
+  border-color: var(--border);
+}
+html[data-theme='dark'] .work-bell span {
+  color: var(--background);
+  font-weight: 700;
+}
 .work-menu {
   display: none;
 }

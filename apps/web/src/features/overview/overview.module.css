@@ -200,6 +200,21 @@
   transition: inline-size 180ms ease-out;
 }
 
+:global(html[data-theme='dark']) .track {
+  background-color: var(--border);
+}
+:global(html[data-theme='dark']) .switches button:hover,
+:global(html[data-theme='dark']) .filters button:hover,
+:global(html[data-theme='dark']) .row:hover,
+:global(html[data-theme='dark']) .stage:hover,
+:global(html[data-theme='dark']) .excerpt:hover {
+  background-color: color-mix(in oklch, var(--primary) 8%, var(--card));
+}
+:global(html[data-theme='dark']) .filters button[aria-pressed='true'],
+:global(html[data-theme='dark']) .notice:target {
+  background-color: color-mix(in oklch, var(--primary) 16%, var(--card));
+}
+
 .filters strong,
 .stage strong,
 .measure strong {

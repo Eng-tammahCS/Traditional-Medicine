@@ -72,7 +72,7 @@ export function ItemDetails({ itemId }: { itemId: string }) {
     .join(' / ')
   const sources = data.sources.filter((source) => item.sourceIds.includes(source.id))
   const published = item.status === 'PUBLISHED'
-  const version = item.revisions[0]?.id
+  const version = item.version ?? item.revisions[0]?.id
   return (
     <div className="stack">
       <PageHeader
@@ -113,7 +113,7 @@ export function ItemDetails({ itemId }: { itemId: string }) {
               </div>
             )}
           </section>
-          <ItemSafety item={item} />
+          <ItemSafety item={item} key={version} />
           <section className={styles.block}>
             <h2>المصادر ({sources.length})</h2>
             {!sources.length && <p className="muted">تحتاج المادة إلى مصدر واحد على الأقل قبل المراجعة.</p>}

@@ -25,13 +25,24 @@
     justify-self: center;
     mix-blend-mode: multiply;
   }
+  html[data-theme='dark'] .signin-art {
+    mix-blend-mode: normal;
+    border: 18px solid white;
+    border-radius: 12px;
+    filter: brightness(0.87) sepia(0.18);
+  }
 }
 .signin > header,
 .signin > header > a,
+.signin > header .actions a,
 .role-list button {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.signin > header .actions {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 .signin > header {
   justify-content: space-between;
@@ -50,6 +61,7 @@
 }
 .signin-body > p {
   text-align: center;
+  margin-block-end: 18px;
 }
 .mode-switch {
   display: grid;
@@ -67,7 +79,7 @@
   font-weight: 600;
 }
 .mode-switch button[aria-pressed='true'] {
-  color: var(--card);
+  color: var(--on-primary, var(--card));
   background: var(--primary);
 }
 .signin-hint,
@@ -96,6 +108,9 @@
 .role-list button:hover {
   background: #eaf1e8;
 }
+html[data-theme='dark'] .role-list button:hover {
+  background: var(--background-muted);
+}
 .role-list button span {
   display: grid;
   flex: 1;
@@ -120,10 +135,29 @@
     padding: 12px;
     gap: 10px;
   }
-  .signin > header > a:not(.brand) {
+  .signin > header .actions,
+  .signin > header .actions a {
+    gap: 6px;
     font-size: 0.88rem;
   }
   .signin-body {
     margin-block-start: 26px;
+  }
+}
+@media (max-width: 375px) {
+  .signin > header {
+    gap: 5px;
+  }
+  .signin > header .brand {
+    gap: 4px;
+  }
+  .signin > header .brand span {
+    font-size: 1.27rem;
+  }
+  .signin > header .brand svg {
+    inline-size: 32px;
+  }
+  .signin > header .actions a svg {
+    display: none;
   }
 }

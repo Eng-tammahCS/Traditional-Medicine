@@ -1,9 +1,12 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Eye, EyeSlash, PencilSimple, UserPlus } from '@phosphor-icons/react'
 import { ACCOUNT_ROLE_CODES, isAccountRoleCode } from '@traditional-medicine/shared'
-import { Button, Dialog, Empty, PageHeader } from '@/components/ui'
+import { Button, Dialog, Empty, PageHeader, Skeleton } from '@/components/ui'
+import { api, send } from '@/lib/api'
+import { dirtyFields } from '@/features/management/dirty-fields'
 import {
   ActiveFilter,
   ActiveState,
@@ -19,11 +22,13 @@ import { identityProblem } from '@/lib/account'
 import { date, id, setPassword, useLibrary } from '@/lib/store'
 import { ROLE_LABELS_AR, type Role, type User } from '@/lib/types'
 
-const roleChoices = ACCOUNT_ROLE_CODES.map((role) => (
-  <option key={role} value={role}>
-    {ROLE_LABELS_AR[role]}
-  </option>
-))
+function roleChoices(roles: readonly Role[]) {
+  return roles.map((role) => (
+    <option key={role} value={role}>
+      {ROLE_LABELS_AR[role]}
+    </option>
+  ))
+}
 
 function lastAdmin(users: User[], account: User) {
   return (
@@ -33,9 +38,9 @@ function lastAdmin(users: User[], account: User) {
   )
 }
 
-function AccountEditor({ account, close }: { account?: User; close: () => void }) {
-  const { user, data, pending, commit } = useLibrary()
-  const [role, setRole] = useState<Role>(account?.role ?? 'RESEARCHER')
+function AccountEditor({ account, roles, close }: { account?: User; roles: readonly Role[]; close: () => void }) {
+  const { user, data, pending, commit, live, runLive } = useLibrary()
+  const [role, setRole] = useState<Role>(account?.role ?? (roles.includes('RESEARCHER') ? 'RESEARCHER' : roles[0]))
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -54,7 +59,8 @@ function AccountEditor({ account, close }: { account?: User; close: () => void }
     if (data.users.some((u) => u.id !== account?.id && u.email.toLowerCase() === email)) {
       return setError('البريد الإلكتروني مرتبط بحساب آخر.')
     }
-    if (!isAccountRoleCode(role) || (changingRole && lockRole)) {
+    if (!isAccountRoleCode(role) || !roles.includes(role)) return setError('اختر دورًا متاحًا للحساب.')
+    if (changingRole && lockRole) {
       return setError('يلزم بقاء مدير نظام مفعّل واحد على الأقل.')
     }
     if (
@@ -65,6 +71,17 @@ function AccountEditor({ account, close }: { account?: User; close: () => void }
     }
     if (changingRole && !form.has('confirmRole')) return setError('أكّد تغيير صلاحيات الحساب.')
     setError('')
+    if (live) {
+      const values = { fullName, email, role }
+      const body = account ? dirtyFields(account, values) : { ...values, password }
+      if (!Object.keys(body).length) return close()
+      const saved = await runLive(
+        () => account ? send('/users/' + account.id, 'PATCH', body) : send('/users', 'POST', body),
+        account ? 'حُفظت بيانات الحساب' : 'أُنشئ الحساب وفُعّل',
+      )
+      if (saved) close()
+      return
+    }
     setBusy(true)
     try {
       const key = account?.id ?? id()
@@ -137,7 +154,7 @@ function AccountEditor({ account, close }: { account?: User; close: () => void }
         <label>
           الدور
           <select value={role} onChange={(e) => setRole(e.target.value as Role)} disabled={lockRole}>
-            {roleChoices}
+            {roleChoices(roles)}
           </select>
         </label>
         {lockRole && <p className="muted">يمكن تغيير هذا الدور بعد تفعيل حساب مدير نظام آخر.</p>}
@@ -171,7 +188,9 @@ function AccountEditor({ account, close }: { account?: User; close: () => void }
               </Button>
             </div>
             <p className={styles.caption} id="password-note">
-              استخدم كلمة مرور تجريبية من ٨ أحرف على الأقل.
+              {live
+                ? 'اختر كلمة مرور فريدة من ٨ أحرف على الأقل، وبحد أقصى ٧٢ بايت.'
+                : 'استخدم كلمة مرور تجريبية من ٨ أحرف على الأقل.'}
             </p>
           </div>
         )}
@@ -187,12 +206,28 @@ function AccountEditor({ account, close }: { account?: User; close: () => void }
 }
 
 function Accounts() {
-  const { data, user, commit } = useLibrary()
+  const { data, user, commit, live, runLive } = useLibrary()
+  const options = useQuery({
+    queryKey: ['account-roles', user.id],
+    queryFn: ({ signal }) => api<{ code: Role }[]>('/users/roles', { signal }),
+    enabled: live,
+    retry: false,
+    staleTime: 60_000,
+  })
   const [query, setQuery] = useState('')
   const [role, setRole] = useState('')
   const [active, setActive] = useState('')
   const [editing, setEditing] = useState<'new' | User | null>(null)
   const [changing, setChanging] = useState<User | null>(null)
+  const roles = ACCOUNT_ROLE_CODES.filter((code) => !live || options.data?.some((r) => r.code === code))
+  if (live && options.isPending) return <Skeleton />
+  if (live && (!roles.length || options.isError)) {
+    return (
+      <Empty title="تعذّر تحميل أدوار الحسابات">
+        <Button onClick={() => void options.refetch()} pending={options.isFetching}>إعادة المحاولة</Button>
+      </Empty>
+    )
+  }
   const filtered = !!(query || role || active)
   const reset = () => {
     setQuery('')
@@ -208,6 +243,14 @@ function Accounts() {
 
   async function toggle(account: User) {
     if (user.role !== 'SYSTEM_ADMIN') return
+    if (live) {
+      const saved = await runLive(
+        () => send('/users/' + account.id, 'PATCH', { isActive: !account.isActive }),
+        account.isActive ? 'عُطّل الحساب' : 'فُعّل الحساب',
+      )
+      if (saved) setChanging(null)
+      return
+    }
     const changed = await commit(
       account.isActive ? 'تعطيل حساب' : 'تفعيل حساب',
       account.id,
@@ -242,7 +285,7 @@ function Accounts() {
         >
           <select aria-label="الدور" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="">كل الأدوار</option>
-            {roleChoices}
+            {roleChoices(roles)}
           </select>
           <ActiveFilter value={active} onChange={setActive} />
         </Filters>
@@ -292,7 +335,11 @@ function Accounts() {
         />
       </section>
       {editing && (
-        <AccountEditor account={editing === 'new' ? undefined : editing} close={() => setEditing(null)} />
+        <AccountEditor
+          account={editing === 'new' ? undefined : editing}
+          roles={roles}
+          close={() => setEditing(null)}
+        />
       )}
       {changing && (
         <Confirm

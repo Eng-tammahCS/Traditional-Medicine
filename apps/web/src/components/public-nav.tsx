@@ -5,7 +5,9 @@ import { useState } from 'react'
 import { List, ShieldCheck, UserCircle, SquaresFour } from '@phosphor-icons/react'
 import { OFFICIAL_SAFETY_CHARTER_AR } from '@traditional-medicine/shared'
 import { usePreview } from '@/lib/store'
+import { LIVE } from '@/lib/mode'
 import { Brand } from './brand'
+import { ThemeToggle } from './theme'
 import { Dialog } from './ui'
 
 const routes = [
@@ -44,6 +46,7 @@ export function PublicHeader() {
           <Brand />
           <nav aria-label="الأقسام الرئيسية">{links}</nav>
           <div className="actions">
+            <ThemeToggle />
             <Link className="btn btn-secondary sign-link" href={account ? '/dashboard' : '/login'}>
               {account ? <SquaresFour size={20} aria-hidden /> : <UserCircle size={21} aria-hidden />}
               {account ? 'لوحة التحكم' : 'تسجيل الدخول'}
@@ -80,7 +83,7 @@ export function PublicFooter() {
           ))}
         </div>
         <div className="foot-note">
-          نسخة تجريبية ببيانات توضيحية. الرسوم مستوحاة من المخطوطات وليست نسخًا تاريخية.
+          {!LIVE && 'نسخة تجريبية ببيانات توضيحية. '}الصور والرسوم توضيحية مستوحاة من الموروث العربي.
         </div>
       </div>
     </footer>

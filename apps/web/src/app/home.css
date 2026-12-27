@@ -69,6 +69,10 @@
 .public-header .sign-link {
   border-color: var(--primary);
 }
+.public-header .actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
 .site-menu {
   display: none;
 }
@@ -232,11 +236,31 @@
   font-weight: 600;
   color: var(--primary);
 }
-.section-head > a svg {
+.section-head a svg {
   transition: translate 0.2s;
 }
-.section-head > a:hover svg {
+.section-head a:hover svg {
   translate: -3px 0;
+}
+.subject-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.subject-motion-toggle {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--card);
+}
+.subject-motion-toggle:is(:hover, :focus-visible, [aria-pressed='true']) {
+  color: var(--on-primary, var(--card));
+  background: var(--primary);
+  border-color: var(--primary);
 }
 .subject-grid {
   display: grid;
@@ -244,6 +268,10 @@
   gap: 18px;
 }
 .subject {
+  --subject-scale: 1.035;
+  --subject-ease: cubic-bezier(0.17, 0.76, 0.24, 1);
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -252,17 +280,56 @@
   background: var(--card);
   padding: 18px 15px;
   min-block-size: 127px;
+  transition: transform 390ms var(--subject-ease), border-color 220ms, background-color 260ms;
+}
+/* The brass rule reads from the spine of the illustration towards the link. */
+.subject::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 13px;
+  inset-block-end: -1px;
+  block-size: 3px;
+  border-radius: 3px;
+  background: var(--accent-brass);
+  transform-origin: right;
+  transform: scaleX(0);
+  transition: transform 320ms var(--subject-ease);
+}
+.subject::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 12px 25px -9px #50371238, 0 3px 6px -3px #51350e1f;
+  opacity: 0;
+  transition: opacity 270ms;
+}
+.subject:is([data-spotlight='true'], :focus-visible, :active, :has(.opening)) {
+  border-color: var(--accent-brass);
+  background-color: var(--subject-highlight, #fffaf0);
+  text-decoration: none;
+  z-index: 1;
 }
 .subject:hover {
-  border-color: var(--accent-brass);
   text-decoration: none;
-  box-shadow: 0 5px 18px #51350e0a;
+}
+.subject:is([data-spotlight='true'], :focus-visible, :active, :has(.opening))::before {
+  opacity: 1;
+}
+.subject:is([data-spotlight='true'], :focus-visible, :active, :has(.opening))::after {
+  transform: scaleX(1);
+}
+.subject:is([data-spotlight='true'], :focus-visible, :active, :has(.opening)) .subject-title {
+  color: var(--primary);
 }
 .subject-title {
   display: grid;
   flex: 1;
   gap: 6px;
   color: var(--foreground);
+  transition: color 200ms;
   line-height: 1.65;
 }
 .subject-title strong {
@@ -293,10 +360,48 @@
 }
 .subject .plate {
   inline-size: 33%;
-  transition: transform 0.32s ease;
 }
-.subject:hover .plate {
-  transform: scale(1.045);
+@keyframes subject-reading {
+  from { transform: scaleX(0.06); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .subject .plate {
+    transition: transform 460ms var(--subject-ease);
+    transform-origin: 50% 75%;
+  }
+  .subject > svg {
+    transition: translate 300ms var(--subject-ease);
+  }
+  .subject[data-spotlight='true'] {
+    transform: translateY(-2px) scale(var(--subject-scale));
+  }
+  .subject[data-spotlight='true'] .plate {
+    transform: translateY(-3px) scale(1.13) rotate(-3deg);
+  }
+  .subject[data-spotlight='true'] > svg {
+    translate: -4px 0;
+  }
+  .subject-grid[data-playing='true'] .subject[data-spotlight='true']::after {
+    animation: subject-reading var(--subject-step) linear both;
+  }
+  .subject:is(:active, :has(.opening)) {
+    transform: scale(0.982);
+    transition-duration: 110ms;
+  }
+  .subject:is(:active, :has(.opening)) .plate {
+    transform: scale(1.04) rotate(1deg);
+    transition-duration: 135ms;
+  }
+  .subject:is(:active, :has(.opening))::after {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subject-motion-toggle {
+    display: none;
+  }
 }
 .latest {
   padding-block: 32px 70px;
@@ -337,6 +442,7 @@
   color: var(--primary);
 }
 .record p {
+  text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -439,7 +545,7 @@
 }
 .public-footer .brand,
 .foot-links a {
-  color: var(--background);
+  color: inherit;
 }
 .public-footer p {
   color: #d3e0d7;
@@ -457,9 +563,81 @@
   font-size: 0.86rem;
   padding-block-start: 16px;
 }
+@media screen {
+  html[data-theme='dark'] .charter,
+  html[data-theme='dark'] .public-footer {
+    color: var(--foreground);
+  }
+  html[data-theme='dark'] .public-footer {
+    background: #0b302c;
+    border-block-start: 1px solid var(--border);
+  }
+  html[data-theme='dark'] .mast {
+    background: var(--background-muted);
+  }
+  html[data-theme='dark'] .mast::before {
+    opacity: 0.1;
+  }
+  html[data-theme='dark'] .intro > p {
+    color: var(--foreground-muted);
+  }
+  html[data-theme='dark'] .archive-search {
+    border-color: var(--field);
+    box-shadow: none;
+  }
+  html[data-theme='dark'] .archive-search:focus-within {
+    outline-color: var(--primary);
+  }
+  html[data-theme='dark'] .topics a {
+    border-color: var(--field);
+  }
+  html[data-theme='dark'] .topics a:hover {
+    border-color: var(--primary);
+  }
+  html[data-theme='dark'] .subject {
+    --subject-highlight: #223b34;
+  }
+  html[data-theme='dark'] .subject::before {
+    box-shadow: 0 10px 24px -8px #0007;
+  }
+  html[data-theme='dark'] .record-labels .alert-text {
+    color: var(--warning-ochre);
+  }
+  /* The illustrations have opaque white backgrounds. Blend only with their paper. */
+  html[data-theme='dark'] :is(.hero-art, .plate) {
+    isolation: isolate;
+    mix-blend-mode: normal;
+    background-color: #eae4d2;
+    border: 5px solid #eae4d2;
+    border-radius: 8px;
+  }
+  html[data-theme='dark'] :is(.hero-art, .plate) > img {
+    mix-blend-mode: multiply;
+  }
+  html[data-theme='dark'] .hero-art {
+    border-width: clamp(12px, 1.5vw, 22px);
+    border-radius: 12px;
+    box-shadow: 0 12px 28px #0003;
+  }
+  html[data-theme='dark'] :is(.specimen-banner, .reading-room) {
+    filter: brightness(0.88);
+  }
+}
 @media (max-width: 1120px) {
   .container-page {
     inline-size: 92%;
+  }
+  .public-header > .container-page {
+    gap: 14px;
+  }
+  .public-header nav {
+    gap: 20px;
+  }
+  .public-header .actions {
+    gap: 6px;
+  }
+  .public-header .sign-link {
+    padding-inline: 12px;
   }
   .subject {
     gap: 10px;
@@ -488,6 +666,7 @@
     inline-size: 82px;
   }
   .subject {
+    --subject-scale: 1.025;
     padding: 15px 19px;
     gap: 18px;
     min-block-size: 106px;
@@ -501,11 +680,8 @@
   .public-header nav a {
     font-size: 0.96rem;
   }
-  .public-header > .container-page {
-    gap: 15px;
-  }
   .public-header .sign-link {
-    padding-inline: 12px;
+    font-size: 0.95rem;
   }
   .intro h1 {
     font-size: 3rem;
@@ -518,6 +694,14 @@
   }
   .archive-search input[type='search'] {
     font-size: 0.95rem;
+  }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+  .public-header .brand span {
+    font-size: 1.72rem;
+  }
+  .public-header .brand svg {
+    inline-size: 48px;
   }
 }
 @media (max-width: 820px) {
@@ -658,12 +842,15 @@
   .section-head h2 {
     font-size: 1.23rem;
   }
-  .section-head > a {
+  .section-head a {
     font-size: 0.9rem;
     gap: 4px;
   }
   .home-index {
     padding-block: 26px 30px;
+  }
+  .subject-controls {
+    gap: 7px;
   }
   .latest {
     padding-block: 24px 38px;
@@ -739,9 +926,20 @@
     font-size: 0.94rem;
   }
 }
-@media (max-width: 375px) {
+@media (max-width: 420px) {
+  .public-header .brand span {
+    font-size: 1.36rem;
+  }
   .public-header .sign-link svg {
     display: none;
+  }
+}
+@media (max-width: 375px) {
+  .home-index .section-head h2 {
+    font-size: 1.1rem;
+  }
+  .subject-controls {
+    margin-inline-start: auto;
   }
   .intro h1 {
     font-size: 2.4rem;
@@ -752,11 +950,24 @@
   .brand {
     gap: 4px;
   }
-  .public-header .actions {
-    flex-wrap: nowrap;
-  }
   .public-header .sign-link {
     border: 0;
     padding-inline: 4px;
+  }
+}
+@media (max-width: 355px) {
+  .public-header .sign-link {
+    font-size: 0.82rem;
+    padding-inline: 2px;
+  }
+  .public-header .brand svg {
+    inline-size: 31px;
+  }
+  .public-header .brand span {
+    font-size: 1.22rem;
+  }
+  .public-header .site-menu {
+    min-inline-size: 38px;
+    inline-size: 38px;
   }
 }

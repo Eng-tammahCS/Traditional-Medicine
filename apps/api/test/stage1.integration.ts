@@ -91,6 +91,9 @@ describe('Stage 1 • NestJS + PostgreSQL', () => {
     await get('/items').expect(401);
     await get('/users', 'researcher').expect(403);
     await get('/public/items?status=APPROVED').expect(400);
+    await get('/public/items?sort=invalid').expect(400);
+    await get('/public/sources?selected=private').expect(400);
+    await get('/public/sources?status=DRAFT').expect(400);
     await get('/public/items?from=2026-01-02&to=2026-01-01').expect(400);
     for (const suffix of ['draft', 'in-review', 'needs-revision', 'approved', 'rejected', 'archived']) {
       await get('/public/items/demo-' + suffix).expect(404);
@@ -100,6 +103,13 @@ describe('Stage 1 • NestJS + PostgreSQL', () => {
     expect(JSON.stringify(body)).not.toMatch(/authorId|@example|reviews|reviewer|storageKey|normalized/);
     const page = await get('/public/items').query({ q: 'الفَهْرَسَة', keyword: 'مخطوطات', sourceType: 'MANUSCRIPT' }).expect(200);
     expect(page.body.items.map((item: { slug: string }) => item.slug)).toEqual(['demo-published']);
+    expect(page.body.items[0].sourceCount).toBe(1);
+    const categories = (await get('/public/categories').expect(200)).body;
+    expect(categories.filter((c: { publishedCount: number }) => c.publishedCount > 0))
+      .toEqual([expect.objectContaining({ id: body.primaryCategory.id, publishedCount: 1 })]);
+    const sources = (await get('/public/sources?sourceType=MANUSCRIPT').expect(200)).body;
+    expect(sources.total).toBe(1);
+    expect(Object.keys(sources.items[0]).sort()).toEqual(['id', 'title', 'type']);
     expect((await get('/public/items').query({ q: '%' }).expect(200)).body.total).toBe(0);
   });
 
@@ -114,6 +124,8 @@ describe('Stage 1 • NestJS + PostgreSQL', () => {
     const draft = (await post('/items', 'researcher').send({ title: 'أوراق ' + run }).expect(201)).body;
     const path = '/items/' + draft.id;
     const publicPath = '/public' + path;
+    const sourceChoices = async () => (await get('/public/sources')
+      .query({ selected: source.id, sourceType: 'BOOK', pageSize: 1 }).expect(200)).body;
     expect(draft.status).toBe('DRAFT');
     await post(path + '/submit', 'researcher').expect(400);
     await patch(path, 'researcher').send({ primaryCategoryId, description: 'فهرس تجريبي', region: 'صنعاء' }).expect(200);
@@ -159,6 +171,7 @@ describe('Stage 1 • NestJS + PostgreSQL', () => {
       review(role).send({ decision: 'APPROVE', notes: 'قرار داخلي' })));
     expect(results.map(r => r.status).sort()).toEqual([201, 409]);
     expect(await db.review.count({ where: { itemId: draft.id, decision: 'APPROVE' } })).toBe(1);
+    expect(await sourceChoices()).toMatchObject({ total: 0, selected: null, items: [] });
     await get(publicPath).expect(404);
     await get(file).expect(404);
     await post(path + '/publish', 'admin').expect(403);
@@ -167,11 +180,19 @@ describe('Stage 1 • NestJS + PostgreSQL', () => {
     expect(detail.hasAlert).toBe(true);
     expect(detail.keywords).toHaveLength(1);
     expect(detail.attachments[0].id).toEqual(attached.id);
+    expect(await sourceChoices()).toMatchObject({ total: 1, selected: { id: source.id, type: 'BOOK' } });
+    const sorted = async (sort: string, page = 1) => (await get('/public/items')
+      .query({ sort, page, pageSize: 1 }).expect(200)).body.items[0];
+    expect((await sorted('newest')).id).toBe(draft.id);
+    expect((await sorted('oldest')).slug).toBe('demo-published');
+    expect((await sorted('oldest', 2)).id).toBe(draft.id);
+    expect((await sorted('title')).id).toBe(draft.id);
     expect(JSON.stringify(detail)).not.toMatch(/قرار داخلي|ملاحظة خاصة|@example|storageKey|authorId|reviewer/);
     expect((await get(file).expect(200).expect('Cache-Control', /no-store/)).body).toEqual(png);
     const query = { q: 'اوراق ' + run, region: 'صنعاء', sourceId: source.id, keyword: 'أرشيف', categoryId: primaryCategoryId };
     expect((await get('/public/items').query(query).expect(200)).body.total).toBe(1);
     await patch(path, 'manager').send({ title: 'سجل محدّث', reason: 'إعادة تدقيق العنوان' }).expect(200);
+    expect(await sourceChoices()).toMatchObject({ total: 0, selected: null, items: [] });
     await get(file).expect(404);
     await get(publicPath).expect(404);
     await review('reviewer').send({ decision: 'APPROVE' }).expect(201);
@@ -181,6 +202,7 @@ describe('Stage 1 • NestJS + PostgreSQL', () => {
     await get(file).expect(404);
     await get(publicPath).expect(404);
     await get('/public/items/' + draft.slug).expect(404);
+    expect(await sourceChoices()).toMatchObject({ total: 0, selected: null, items: [] });
     expect((await get('/public/items').query({ sourceId: source.id }).expect(200)).body.total).toBe(0);
     expect((await get(path + '/revisions', 'manager').expect(200)).body.total).toBeGreaterThan(8);
     await patch('/users/' + second.id, 'admin').send({ isActive: false }).expect(200);
@@ -247,6 +269,38 @@ describe('Stage 1 • NestJS + PostgreSQL', () => {
     await get('/audit-logs', 'manager').expect(403);
     await get('/audit-logs', 'admin').expect(200);
     expect(await db.auditLog.count({ where: { action: 'AUTH_LOGIN' } })).toBeGreaterThan(0);
+  });
+
+  it('limits personal decisions and marking all notifications as read to the current user', async () => {
+    const decisions = '/reports/my-reviews';
+    await get(decisions).expect(401);
+    for (const role of ['admin', 'manager', 'researcher', 'specialist']) {
+      await get(decisions, role).expect(403);
+    }
+    await get(decisions + '?decision=OTHER', 'reviewer').expect(400);
+    const reviewer = await db.user.findUniqueOrThrow({ where: { email: 'reviewer@example.test' } });
+    const own = await db.review.findMany({
+      where: { reviewerId: reviewer.id, decision: 'REQUEST_REVISION' }, select: { id: true },
+    });
+    const { body } = await get(decisions, 'reviewer').query({ decision: 'REQUEST_REVISION', pageSize: 1 }).expect(200);
+    expect(body.total).toBe(own.length);
+    expect(body.items).toHaveLength(1);
+    expect(own).toContainEqual({ id: body.items[0].id });
+    expect(body.items[0].decision).toBe('REQUEST_REVISION');
+    expect(body.items[0]).not.toHaveProperty('notes');
+
+    const readAll = '/notifications/read-all';
+    const inbox = async () => (await get('/notifications', 'researcher').expect(200)).body;
+    const before = await inbox();
+    expect(before.unread).toBeGreaterThan(0);
+    await client().patch(prefix + readAll).expect(401);
+    await patch(readAll, 'manager').expect(204);
+    expect((await inbox()).unread).toBe(before.unread);
+    await patch(readAll, 'researcher').expect(204);
+    const read = await inbox();
+    expect(read.unread).toBe(0);
+    await patch(readAll, 'researcher').expect(204);
+    expect(await inbox()).toEqual(read);
   });
 
   it('revokes an HttpOnly session on logout', async () => {

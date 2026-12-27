@@ -21,10 +21,15 @@ const summary = {
   subcategory: true,
   _count: { select: { sources: true, warnings: true, attachments: true } },
 } as const;
-const detail = {
+const listRow = {
   ...summary,
-  keywords: { include: { keyword: true } },
+  keywords: { select: { keyword: { select: { name: true } } } },
   warnings: { include: { author: identity }, orderBy: { createdAt: 'desc' } },
+  sources: { select: { sourceId: true } },
+} satisfies Prisma.KnowledgeItemInclude;
+const detail = {
+  ...listRow,
+  keywords: { include: { keyword: true } },
   reviews: { include: { reviewer: identity }, orderBy: { createdAt: 'desc' } },
   sources: { include: { source: { include: { attachments } } } },
   attachments,
@@ -53,7 +58,7 @@ export class KnowledgeItemsService {
     const where = { AND: [visibleTo(actor), { status: query.status }, itemFilter(query)] };
     const [items, total] = await this.db.$transaction([
       this.db.knowledgeItem.findMany({
-        where, ...pagination(query), orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], include: summary,
+        where, ...pagination(query), orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], include: listRow,
       }),
       this.db.knowledgeItem.count({ where }),
     ]);

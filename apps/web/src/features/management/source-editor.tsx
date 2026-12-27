@@ -5,7 +5,9 @@ import { useState, type FormEvent } from 'react'
 import { ArrowSquareOut, DownloadSimple, Paperclip, X } from '@phosphor-icons/react'
 import { Button, Dialog, RtlIcon, StatusBadge } from '@/components/ui'
 import { hasText, logChange, preparing, validAddress, visible, writer } from '@/features/items/rules'
+import { saveSource } from '@/lib/item-actions'
 import { id, readFile, useLibrary } from '@/lib/store'
+import { attachmentLimitLabel, validateAttachment } from '@/lib/attachment'
 import {
   SOURCE_TYPE_LABELS_AR,
   SourceType,
@@ -21,12 +23,16 @@ function linked(data: Library, sourceId: string) {
 }
 
 export function readableSource(data: Library, user: User, source: Source) {
+  // The live library is already scoped by the API, including public references
+  // linked to items outside the researcher's private item list.
+  if (source.canEdit !== undefined) return user.isActive
   if (user.role === 'CONTENT_MANAGER' || user.role === 'SYSTEM_ADMIN') return true
   if (user.role === 'RESEARCHER' && source.createdById === user.id) return true
   return linked(data, source.id).some((item) => visible(item, user) || item.status === 'PUBLISHED')
 }
 
 export function editableSource(data: Library, user: User, source: Source) {
+  if (source.canEdit !== undefined) return writer(user) && source.canEdit
   const manager = user.role === 'CONTENT_MANAGER'
   return (
     writer(user) &&
@@ -118,7 +124,7 @@ export function SourceEditor({
   close: () => void
   onSaved?: (sourceId: string) => void
 }) {
-  const { data, user, pending, commit } = useLibrary()
+  const { data, user, pending, commit, live, runLive } = useLibrary()
   const [error, setError] = useState('')
   const [reading, setReading] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -127,6 +133,11 @@ export function SourceEditor({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending || reading || !writer(user)) return
+    if (live && source) {
+      const current = data.sources.find((s) => s.id === source.id)
+      if (!current?.canEdit) return setError('لم يعد تعديل هذا المصدر مسموحًا.')
+      if (current.updatedAt !== source.updatedAt) return setError('تغيّر المصدر. أعد فتحه لمراجعة النسخة الأخيرة.')
+    }
     if (source && !editableSource(data, user, source)) return setError('لم يعد تعديل هذا المصدر مسموحًا.')
     const fields = new FormData(event.currentTarget)
     const title = String(fields.get('title')).trim()
@@ -154,6 +165,27 @@ export function SourceEditor({
     setError('')
     setReading(true)
     try {
+      if (live) {
+        let key = ''
+        await runLive(async () => {
+          try {
+            if (file) await validateAttachment(file, user.maxAttachmentBytes)
+            key = await saveSource(source, values, !source || fieldsChanged(source), file, (id) => { key = id })
+          } catch (error) {
+            if (!key) {
+              if (error instanceof Error) setError(error.message)
+              throw error
+            }
+            const message = error instanceof Error ? error.message : ''
+            throw new Error('حُفظ المصدر. تعذّر تأكيد رفع المرفق، فراجع مرفقاته قبل المحاولة مجددًا. ' + message)
+          }
+        }, source ? 'حُفظت بيانات المصدر' : 'أُضيف المصدر إلى المكتبة')
+        if (key) {
+          onSaved?.(key)
+          close()
+        }
+        return
+      }
       const upload = file ? await readFile(file) : null
       const key = source?.id ?? id()
       const action = !source ? 'إضافة مصدر' : upload ? 'تعديل مصدر وإضافة مرفق' : 'تعديل مصدر'
@@ -202,89 +234,97 @@ export function SourceEditor({
       }}
     >
       <form
-        className={'stack ' + styles.sourceForm}
+        aria-busy={reading}
         noValidate
         onSubmit={submit}
         onChange={() => setError('')}
       >
-        <label>
-          عنوان المصدر
-          <input name="title" maxLength={300} required defaultValue={source?.title} />
-        </label>
-        <div className={styles.pair}>
+        <fieldset
+          disabled={reading || pending}
+          aria-label="بيانات المصدر"
+          className={'stack min-w-0 ' + styles.sourceForm}
+        >
           <label>
-            نوع المصدر
-            <select name="type" defaultValue={source?.type ?? 'BOOK'}>
-              {Object.values(SourceType).map((type) => (
-                <option key={type} value={type}>
-                  {SOURCE_TYPE_LABELS_AR[type]}
-                </option>
-              ))}
-            </select>
+            عنوان المصدر
+            <input name="title" maxLength={300} required defaultValue={source?.title} />
+          </label>
+          <div className={styles.pair}>
+            <label>
+              نوع المصدر
+              <select name="type" defaultValue={source?.type ?? 'BOOK'}>
+                {Object.values(SourceType).map((type) => (
+                  <option key={type} value={type}>
+                    {SOURCE_TYPE_LABELS_AR[type]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              سنة النشر أو التوثيق
+              <input
+                name="year"
+                dir="ltr"
+                inputMode="numeric"
+                maxLength={4}
+                defaultValue={source?.year ?? ''}
+              />
+            </label>
+          </div>
+          <label>
+            المؤلف
+            <input name="author" maxLength={200} defaultValue={source?.author} />
           </label>
           <label>
-            سنة النشر أو التوثيق
-            <input
-              name="year"
-              dir="ltr"
-              inputMode="numeric"
-              maxLength={4}
-              defaultValue={source?.year ?? ''}
-            />
+            الرابط الإلكتروني
+            <input type="url" name="url" dir="ltr" maxLength={2048} defaultValue={source?.url} />
           </label>
-        </div>
-        <label>
-          المؤلف
-          <input name="author" maxLength={200} defaultValue={source?.author} />
-        </label>
-        <label>
-          الرابط الإلكتروني
-          <input type="url" name="url" dir="ltr" maxLength={2048} defaultValue={source?.url} />
-        </label>
-        {source && <SourceFiles source={source} />}
-        <div className={styles.pickRow}>
-          <label className={styles.pickFile}>
-            <Paperclip size={19} aria-hidden />
-            <span>{file ? <bdi>{file.name}</bdi> : 'إرفاق ملف أو صورة'}</span>
-            <input
-              type="file"
-              aria-label="اختيار مرفق"
-              accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null)
-                setRights(false)
-                e.target.value = ''
-              }}
-            />
-          </label>
-          {file && (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => {
-                setFile(null)
-                setError('')
-              }}
-              aria-label="إلغاء اختيار المرفق"
-            >
-              <X size={18} />
-            </Button>
+          {source && <SourceFiles source={source} />}
+          <div className={styles.pickRow}>
+            <label className={styles.pickFile}>
+              <Paperclip size={19} aria-hidden />
+              <span>{file ? <bdi>{file.name}</bdi> : 'إرفاق ملف أو صورة'}</span>
+              <input
+                type="file"
+                aria-label="اختيار مرفق"
+                accept=".png,.jpg,.jpeg,.pdf"
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null)
+                  setRights(false)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            {file && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  setFile(null)
+                  setError('')
+                }}
+                aria-label="إلغاء اختيار المرفق"
+              >
+                <X size={18} />
+              </Button>
+            )}
+          </div>
+          {file ? (
+            <label className={styles.checkbox}>
+              <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} required />
+              أقرّ بأن لديّ حق رفع الملف وإتاحته عند النشر.
+            </label>
+          ) : (
+            <p className={styles.caption}>
+              تُقبل ملفات PDF وصور JPEG وPNG حتى {attachmentLimitLabel(user.maxAttachmentBytes)}.
+            </p>
           )}
-        </div>
-        {file ? (
-          <label className={styles.checkbox}>
-            <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} required />
-            أقرّ بأن لديّ حق رفع الملف وإتاحته عند النشر.
-          </label>
-        ) : (
-          <p className={styles.caption}>تُقبل ملفات PDF وصور JPEG وPNG حتى ١٥ م.ب.</p>
-        )}
-        <FormActions
-          label={source ? 'حفظ التعديلات' : 'إضافة المصدر'}
-          onClose={close}
-          busy={reading}
-          error={error}
-        />
+          <FormActions
+            label={source ? 'حفظ التعديلات' : 'إضافة المصدر'}
+            onClose={close}
+            busy={reading}
+            error={error}
+          />
+        </fieldset>
       </form>
     </Dialog>
   )

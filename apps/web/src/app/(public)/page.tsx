@@ -1,28 +1,41 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArchiveSearch, Recent, SubjectIndex } from '@/components/catalogue'
+import { ArchiveSearch, CatalogueError, Recent, SubjectIndex } from '@/components/catalogue'
 import { Forward } from '@/components/ui'
+import { LIVE } from '@/lib/mode'
+import { readCategories, readCards } from '@/lib/public-server'
 
-export default function Home() {
+export default async function Home() {
+  const [categories, recent] = LIVE ? await Promise.all([
+    readCategories(), readCards(new URLSearchParams({ pageSize: '3' })),
+  ]) : []
+  const topics = LIVE
+    ? (categories?.ok ? categories.data : [])
+        .filter((c) => !c.parentId && c.publishedCount > 0)
+        .sort((a, b) => b.publishedCount - a.publishedCount)
+        .slice(0, 3)
+        .map((c) => ({ label: c.nameAr, href: '/archive?categoryId=' + c.id }))
+    : ['الورد الدمشقي', 'المخطوطات', 'الرمان', 'الميرمية']
+        .map((label) => ({ label, href: '/archive?q=' + encodeURIComponent(label) }))
   return (
     <>
       <section className="mast">
         <div className="container-page">
           <div className="intro">
-            <h1>ذاكرة الطبّ العربي</h1>
+            <h1>ذاكرة الطبّ الأصيل</h1>
             <p>
               منصة معرفية لتوثيق الموروث الطبي العربي، تجمع المخطوطات والنباتات والخبرات التراثية بمصادرها
               ومراجعاتها العلمية.
             </p>
             <ArchiveSearch />
-            <div className="topics">
-              <span>بحث شائع</span>
-              {['الورد الدمشقي', 'المخطوطات', 'الرمان', 'الميرمية'].map((word) => (
-                <Link key={word} href={'/archive?q=' + encodeURIComponent(word)}>
-                  {word}
-                </Link>
-              ))}
-            </div>
+            {topics.length > 0 && (
+              <div className="topics">
+                <span>{LIVE ? 'استكشف' : 'بحث شائع'}</span>
+                {topics.map(({ label, href }) => (
+                  <Link key={href} prefetch={false} href={href}>{label}</Link>
+                ))}
+              </div>
+            )}
           </div>
           <div className="hero-art">
             <Image
@@ -37,14 +50,9 @@ export default function Home() {
         </div>
       </section>
       <div className="container-page">
-        <section className="home-index">
-          <div className="section-head">
-            <h2>تصفّح حسب التصنيف</h2>
-            <Link href="/subjects">
-              كل التصنيفات <Forward />
-            </Link>
-          </div>
-          <SubjectIndex limit={4} />
+        <section className="home-index" id="subjects">
+          <SubjectIndex limit={4} entries={categories?.ok ? categories.data : undefined}
+            errorStatus={categories && !categories.ok ? categories.status : undefined} />
         </section>
         <section className="latest">
           <div className="section-head">
@@ -53,7 +61,8 @@ export default function Home() {
               تصفّح الأرشيف <Forward />
             </Link>
           </div>
-          <Recent />
+          {recent && !recent.ok ? <CatalogueError status={recent.status} /> :
+            <Recent entries={recent?.data.items} />}
         </section>
       </div>
     </>

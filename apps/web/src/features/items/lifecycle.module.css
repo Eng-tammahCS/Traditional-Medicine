@@ -16,6 +16,21 @@
 .lifecycle[data-stage='ARCHIVED'] {
   --stage: #52525b;
 }
+:global(html[data-theme='dark']) .lifecycle[data-stage='IN_REVIEW'] {
+  --stage: #a3caff;
+}
+:global(html[data-theme='dark']) .lifecycle[data-stage='APPROVED'] {
+  --stage: var(--secondary-navy);
+}
+:global(html[data-theme='dark']) .lifecycle[data-stage='NEEDS_REVISION'] {
+  --stage: var(--warning-ochre);
+}
+:global(html[data-theme='dark']) .lifecycle[data-stage='REJECTED'] {
+  --stage: var(--danger);
+}
+:global(html[data-theme='dark']) .lifecycle[data-stage='ARCHIVED'] {
+  --stage: var(--foreground-muted);
+}
 .lifecycle ol {
   display: flex;
   align-items: flex-start;
@@ -63,10 +78,13 @@
   border: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
 }
+:global(html[data-theme='dark']) .lifecycle li:not([data-active='true'], [data-past='true']) span {
+  border-color: var(--field);
+}
 .lifecycle [data-past='true'] span,
 .lifecycle [data-active='true'] span {
   background: var(--primary);
-  color: var(--card);
+  color: var(--on-primary, var(--card));
   border-color: var(--primary);
 }
 .lifecycle [data-active='true'] span {

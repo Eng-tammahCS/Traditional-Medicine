@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button, Empty, PageHeader } from '@/components/ui'
 import { AdminOnly, Confirm, Filters, Records, matches, sizeLabel } from '@/features/management/records'
 import styles from '@/features/management/management.module.css'
+import { send } from '@/lib/api'
 import { date, id, useLibrary } from '@/lib/store'
 import type { Library } from '@/lib/types'
 
@@ -116,10 +117,16 @@ function AuditTrail() {
 }
 
 function Backups() {
-  const { data, user, pending, commit } = useLibrary()
+  const { data, user, pending, commit, live, runLive } = useLibrary()
   const [confirm, setConfirm] = useState(false)
+  const action = live ? 'إنشاء نسخة احتياطية' : 'تصدير نسخة محلية'
   async function exportCopy() {
     if (pending || user.role !== 'SYSTEM_ADMIN') return
+    if (live) {
+      const saved = await runLive(() => send('/backups', 'POST'), 'حُفظت النسخة الاحتياطية على الخادم.')
+      if (saved) setConfirm(false)
+      return
+    }
     const key = id()
     const createdAt = new Date().toISOString()
     const attachmentCount = [...data.sources, ...data.items].reduce(
@@ -153,23 +160,27 @@ function Backups() {
     <section className="panel stack" aria-label="النسخ الاحتياطية">
       <div className={styles.exportHeader}>
         <div>
-          <h2>النسخ المحلية</h2>
-          <p className="muted">يصدّر هذا العرض التجريبي بيانات المتصفح ومرفقاتها إلى ملف JSON على جهازك.</p>
+          <h2>{live ? 'نسخ الخادم' : 'النسخ المحلية'}</h2>
+          <p className="muted">
+            {live
+              ? 'تُحفظ قاعدة البيانات والمرفقات في مجلد محمي على الخادم.'
+              : 'يصدّر هذا العرض التجريبي بيانات المتصفح ومرفقاتها إلى ملف JSON على جهازك.'}
+          </p>
         </div>
-        <Button onClick={() => setConfirm(true)}>
-          <DownloadSimple size={19} />
-          تصدير نسخة محلية
+        <Button disabled={pending} onClick={() => setConfirm(true)}>
+          {live ? <Database size={19} /> : <DownloadSimple size={19} />}
+          {action}
         </Button>
       </div>
       <Records
-        caption="سجل تصدير النسخ المحلية"
+        caption={live ? 'سجل النسخ الاحتياطية' : 'سجل تصدير النسخ المحلية'}
         rows={data.backups}
         empty={
-          <Empty title="لا توجد عمليات تصدير بعد" description="صدّر نسخة محلية ليظهر تاريخها وحجمها هنا." />
+          <Empty title="لا توجد نسخ احتياطية بعد" description="ستظهر هنا النسخ المكتملة مع تاريخها وحجمها." />
         }
         columns={[
           {
-            title: 'تاريخ التصدير',
+            title: 'التوقيت العالمي',
             cell: (b) => (
               <time dateTime={b.createdAt}>
                 {date(b.createdAt)} · {time(b.createdAt)}
@@ -178,19 +189,21 @@ function Backups() {
           },
           { title: 'معرّف النسخة', cell: (b) => <bdi dir="ltr">{b.id}</bdi> },
           { title: 'المرفقات', cell: (b) => b.attachmentCount.toLocaleString('ar') },
-          { title: 'حجم الملف', cell: (b) => sizeLabel(b.databaseBytes) },
+          { title: 'حجم النسخة', cell: (b) => sizeLabel(b.databaseBytes + (b.attachmentBytes ?? 0)) },
         ]}
       />
-      {!!data.backups.length && (
+      {!live && !!data.backups.length && (
         <p className={styles.caption}>يعرض السجل بيانات التصدير فقط. ابحث عن ملفات النسخ في تنزيلات جهازك.</p>
       )}
       {confirm && (
         <Confirm
-          title="تصدير نسخة محلية"
-          action="تنزيل النسخة"
+          title={action}
+          action={live ? 'حفظ على الخادم' : 'تنزيل النسخة'}
           onClose={() => setConfirm(false)}
           onConfirm={exportCopy}
-          description="يتضمن الملف بيانات الحسابات والمحتوى غير المنشور والمرفقات وسجل التدقيق. احفظه في مكان آمن على جهازك."
+          description={live
+            ? 'تشمل النسخة الحسابات والمحتوى غير المنشور وسجل التدقيق والمرفقات. قد يستغرق حفظها بعض الوقت.'
+            : 'يتضمن الملف بيانات الحسابات والمحتوى غير المنشور والمرفقات وسجل التدقيق. احفظه في مكان آمن على جهازك.'}
         />
       )}
     </section>
@@ -198,13 +211,16 @@ function Backups() {
 }
 
 export default function SettingsPage() {
+  const { live } = useLibrary()
   const [tab, setTab] = useState<'audit' | 'backups'>('audit')
   return (
     <AdminOnly>
       <div className="stack">
         <PageHeader
           title="إعدادات النظام"
-          description="راجع سجل العمليات واحفظ نسخة محلية من بيانات الأرشيف."
+          description={live
+            ? 'راجع سجل العمليات وأنشئ نسخًا احتياطية على الخادم.'
+            : 'راجع سجل العمليات واحفظ نسخة محلية من بيانات الأرشيف.'}
         />
         <div className={styles.tabs} role="group" aria-label="أقسام إعدادات النظام">
           <button aria-pressed={tab === 'audit'} onClick={() => setTab('audit')}>

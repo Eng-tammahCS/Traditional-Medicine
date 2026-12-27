@@ -82,7 +82,7 @@
 .keywords a {
   color: var(--primary);
   font-weight: 500;
-  background: #e6ede7;
+  background: var(--archive-tag, #e6ede7);
   padding: 4px 12px;
   border-radius: 6px;
   font-size: 0.92rem;
@@ -95,7 +95,16 @@
 }
 .active-filters button:hover,
 .keywords a:hover {
-  background: #d7e7de;
+  background: var(--archive-tag-hover, #d7e7de);
+}
+@media screen {
+  html[data-theme='dark'] :is(.active-filters, .keywords) {
+    --archive-tag: var(--background-muted);
+    --archive-tag-hover: color-mix(in srgb, var(--primary) 14%, var(--background-muted));
+  }
+  html[data-theme='dark'] .detail-tools .plate {
+    border-width: 14px;
+  }
 }
 .detail-layout {
   display: grid;

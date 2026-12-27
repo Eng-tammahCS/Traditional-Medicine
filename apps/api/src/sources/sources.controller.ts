@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Headers, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RoleCode } from '@traditional-medicine/shared';
 import { Actor, ApiAuthenticated, CurrentUser, Roles } from '../common/access';
+import { VersionedWrite } from '../common/concurrency';
 import {
   CreateSourceDto, SourceDetailsDto, SourcePageDto, SourceQueryDto, SourceResponseDto, UpdateSourceDto,
 } from './source.dto';
@@ -39,11 +40,13 @@ export class SourcesController {
   @Roles(RoleCode.RESEARCHER, RoleCode.CONTENT_MANAGER)
   @ApiOperation({ summary: 'تعديل مصدر غير مرتبط بمادة مقفلة' })
   @ApiOkResponse({ type: SourceResponseDto, description: 'بيانات المصدر بعد التعديل.' })
+  @VersionedWrite()
   update(
     @CurrentUser() actor: Actor,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSourceDto,
+    @Headers('if-match') expected?: string,
   ) {
-    return this.sources.update(actor, id, dto);
+    return this.sources.update(actor, id, dto, expected);
   }
 }

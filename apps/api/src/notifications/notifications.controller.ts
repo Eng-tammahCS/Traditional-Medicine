@@ -1,5 +1,5 @@
-import { Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { NotificationPage, NotificationResult } from './notification.responses';
 import { ApiAuthenticated, CurrentUser, type Actor } from '../common/access';
 import { PageQueryDto } from '../common/pagination';
@@ -16,6 +16,14 @@ export class NotificationsController {
   @ApiOperation({ summary: 'إشعارات الحساب الحالي وعدد غير المقروء' })
   list(@CurrentUser() actor: Actor, @Query() query: PageQueryDto) {
     return this.notifications.list(actor.id, query);
+  }
+
+  @Patch('read-all')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: 'حُدّثت الإشعارات غير المقروءة للحساب الحالي فقط.' })
+  @ApiOperation({ summary: 'تحديد كل إشعارات الحساب كمقروءة' })
+  async markAllRead(@CurrentUser() actor: Actor) {
+    await this.notifications.markAllRead(actor.id);
   }
 
   @Patch(':id/read')

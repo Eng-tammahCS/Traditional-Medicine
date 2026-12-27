@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Trail } from '@/components/catalogue'
 import { WarningCallout, Forward } from '@/components/ui'
+import { LIVE } from '@/lib/mode'
 export const metadata = { title: 'عن المنصة' }
 export default function About() {
   return (
@@ -39,10 +40,10 @@ export default function About() {
           <WarningCallout>
             المواد متاحة للدراسة والمعرفة فقط. استشر مختصًا صحيًا مؤهلًا بشأن حالتك الصحية.
           </WarningCallout>
-          <p className="muted">
+          {!LIVE && <p className="muted">
             تستخدم هذه المعاينة مواد توضيحية وحسابات تجريبية. لا تمثل الفهارس المعروضة تحقيقًا علميًا للنصوص
             الأصلية.
-          </p>
+          </p>}
           <Link className="btn" href="/archive">
             استكشف الأرشيف <Forward />
           </Link>

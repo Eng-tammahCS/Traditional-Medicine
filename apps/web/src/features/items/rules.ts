@@ -169,7 +169,7 @@ export function chronological(item: Item) {
 }
 
 export function person(data: Library, userId: string) {
-  return data.users.find((user) => user.id === userId)?.fullName || 'حساب سابق'
+  return data.users.find((user) => user.id === userId)?.fullName || data.people?.[userId] || 'حساب سابق'
 }
 
 export function validAddress(address: string) {

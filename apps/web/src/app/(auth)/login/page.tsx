@@ -17,8 +17,11 @@ import {
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Brand } from '@/components/brand'
+import { ThemeToggle } from '@/components/theme'
 import { Button, Failure, RtlIcon, Skeleton } from '@/components/ui'
 import { demoPassword, usePreview } from '@/lib/store'
+import { LIVE } from '@/lib/mode'
+import { ApiError } from '@/lib/api'
 import { demoAccounts } from '@/lib/permissions'
 import { ROLE_LABELS_AR, type Role } from '@/lib/types'
 import './login.css'
@@ -32,7 +35,7 @@ const profiles: Record<Role, [Icon, string]> = {
 }
 export default function Login() {
   const { ready, failed, retry, data, login, pending } = usePreview()
-  const [demo, setDemo] = useState(true)
+  const [demo, setDemo] = useState(!LIVE)
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
   const [email, setEmail] = useState('')
@@ -40,6 +43,8 @@ export default function Login() {
   const [moving, setMoving] = useState(false)
   useEffect(() => {
     document.title = 'تسجيل الدخول | الطب الأصيل'
+    if (LIVE && new URLSearchParams(window.location.search).has('expired'))
+      setError('انتهت الجلسة. سجّل الدخول مجددًا للمتابعة.')
   }, [])
   async function enter(email: string, password: string, userId = '') {
     if (pending || moving) return
@@ -72,9 +77,9 @@ export default function Login() {
           ? next
           : '/dashboard',
       )
-    } catch {
+    } catch (err) {
       setMoving(false)
-      setError('تعذّر فتح الجلسة. تحقق من إتاحة التخزين في المتصفح.')
+      setError(err instanceof ApiError ? err.message : 'تعذّر فتح الجلسة. أعد المحاولة.')
     }
   }
   const blocked = pending || moving
@@ -82,15 +87,18 @@ export default function Login() {
     <main id="content" className="signin">
       <header className="container-page">
         <Brand />
-        <Link href="/">
-          <RtlIcon icon={ArrowLeft} />
-          العودة للرئيسية
-        </Link>
+        <div className="actions">
+          <ThemeToggle />
+          <Link href="/">
+            <RtlIcon icon={ArrowLeft} />
+            العودة للرئيسية
+          </Link>
+        </div>
       </header>
       <div className="signin-body">
         <h1>تسجيل الدخول</h1>
         <p className="muted">لوحة تحكّم منصة الطب الأصيل</p>
-        <div className="mode-switch">
+        {!LIVE && <div className="mode-switch">
           {[true, false].map((value) => (
             <button
               type="button"
@@ -104,7 +112,7 @@ export default function Login() {
               {value ? 'دخول تجريبي' : 'بريد وكلمة مرور'}
             </button>
           ))}
-        </div>
+        </div>}
         {error && (
           <p className="login-error" role="alert">
             {error}
@@ -182,7 +190,7 @@ export default function Login() {
             <Button pending={blocked} type="submit">
               تسجيل الدخول
             </Button>
-            <p className="muted">استخدم بيانات حساب المعاينة المحلي فقط. لا تُدخل بيانات حقيقية.</p>
+            {!LIVE && <p className="muted">استخدم بيانات حساب المعاينة المحلي فقط. لا تُدخل بيانات حقيقية.</p>}
           </form>
         )}
       </div>

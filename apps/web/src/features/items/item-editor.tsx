@@ -6,7 +6,9 @@ import Link from 'next/link'
 import { CheckCircle, Circle, FloppyDisk, Plus, X } from '@phosphor-icons/react'
 import { Button, Empty, PageHeader, WarningCallout } from '@/components/ui'
 import { readableSource, SourceEditor } from '@/features/management/source-editor'
+import { saveItem } from '@/lib/item-actions'
 import { id, readFile, useLibrary } from '@/lib/store'
+import { attachmentLimitLabel, validateAttachment } from '@/lib/attachment'
 import { normalizeArabicText, SOURCE_TYPE_LABELS_AR, type Item } from '@/lib/types'
 import { ReasonConfirmDialog, ReviewNote } from './decisions'
 import { FileLinks, MissingItem } from './item-details'
@@ -64,8 +66,10 @@ export function ItemEditor({ itemId }: { itemId?: string }) {
   return <Editor key={itemId || user.id} initial={item || blank(user.id)} />
 }
 
-function Editor({ initial }: { initial: Item }) {
-  const { data, user, pending, commit } = useLibrary()
+function Editor({ initial: opened }: { initial: Item }) {
+  const { data, user, pending, commit, live, runLive } = useLibrary()
+  // Retain the version seen when editing began, even if the background query refreshes.
+  const [initial] = useState(opened)
   const router = useRouter()
   const [item, setItem] = useState(initial)
   const [keywords, setKeywords] = useState(initial.keywords.join('، '))
@@ -76,6 +80,7 @@ function Editor({ initial }: { initial: Item }) {
   const [operation, setOperation] = useState<'save' | 'submit'>()
   const writing = !!operation
   const submitLock = useRef(false)
+  const stale = live && opened.version !== initial.version
   const existing = !!item.id
   const approved = reviewed(item)
   const progress = checks(data, item)
@@ -96,9 +101,12 @@ function Editor({ initial }: { initial: Item }) {
     .map((k) => k.trim())
     .filter(Boolean)
   const unique = [...new Map(tokens.map((k) => [normalizeArabicText(k), k])).values()]
-  const changed = !existing || !!files.length || contentChanged(initial, { ...item, keywords: unique })
+  const editContent = contentChanged(initial, { ...item, keywords: unique, warnings: initial.warnings })
+  const warnings = item.warnings.filter((warning) => !initial.warnings.some((row) => row.id === warning.id))
+  const changed = !existing || !!files.length || !!warnings.length || editContent
 
   function validate(submit: boolean) {
+    if (stale) return 'تغيّرت المادة. راجع النسخة الأخيرة قبل التعديل.'
     if (!progress[0].ready) return 'أدخل عنوانًا للمادة أولًا.'
     const missing = progress.filter(
       (c) =>
@@ -129,8 +137,34 @@ function Editor({ initial }: { initial: Item }) {
     }
     setError('')
     submitLock.current = true
+    let leaving = false
     setOperation(submit ? 'submit' : 'save')
     try {
+      if (live) {
+        let key = ''
+        await runLive(async () => {
+          try {
+            for (const file of files) await validateAttachment(file, user.maxAttachmentBytes)
+            key = await saveItem({
+              item: { ...item, keywords: unique },
+              editContent, warnings: [...warnings].reverse(), files, submit, reason,
+              persisted: (id) => { key = id },
+            })
+          } catch (error) {
+            if (!key) {
+              if (error instanceof Error) setError(error.message)
+              throw error
+            }
+            const message = error instanceof Error ? error.message : ''
+            throw new Error('حُفظت المادة جزئيًا. راجع المحاذير والمرفقات والحالة قبل إعادة المحاولة. ' + message)
+          }
+        }, submit ? 'أُرسلت المادة إلى طابور المراجعة' : 'حُفظت المادة')
+        if (key) {
+          router.replace('/items/' + key)
+          leaving = true
+        }
+        return
+      }
       const attachments = [...item.attachments]
       for (const file of files) attachments.push(await readFile(file))
       const key = item.id || id()
@@ -179,8 +213,10 @@ function Editor({ initial }: { initial: Item }) {
       setDialog(undefined)
       setError(err instanceof Error ? err.message : 'تعذّرت قراءة المرفق. أعد اختياره.')
     } finally {
-      setOperation(undefined)
-      submitLock.current = false
+      if (!leaving) {
+        setOperation(undefined)
+        submitLock.current = false
+      }
     }
   }
 
@@ -192,6 +228,11 @@ function Editor({ initial }: { initial: Item }) {
         description="انسب المعلومات إلى مصادرها، وتجنّب التشخيص أو تقديم وصفة علاجية شخصية."
       />
       <ReviewNote item={item} />
+      {stale && !writing && (
+        <WarningCallout>
+          تغيّرت المادة منذ فتحها. انسخ تعديلاتك قبل مغادرة الصفحة ثم <Link href={cancel}>راجع النسخة الأخيرة</Link>.
+        </WarningCallout>
+      )}
       {approved && (
         <WarningCallout>
           تعديل هذه المادة يعيدها إلى المراجعة ويحجبها عن الزوار حتى اعتمادها ونشرها مجددًا.
@@ -199,6 +240,7 @@ function Editor({ initial }: { initial: Item }) {
       )}
       <form
         className={styles.split}
+        aria-busy={writing}
         onSubmit={(event) => {
           event.preventDefault()
           if (!approved) return void save(false)
@@ -207,7 +249,7 @@ function Editor({ initial }: { initial: Item }) {
           else setDialog('confirm')
         }}
       >
-        <div className={'panel ' + styles.sheet}>
+        <fieldset disabled={writing} aria-label="محتوى المادة" className={'panel ' + styles.sheet}>
           <section className={styles.block}>
             <h2>بيانات المادة</h2>
             <label>
@@ -345,6 +387,7 @@ function Editor({ initial }: { initial: Item }) {
             <label>
               صور أو ملفات توثيقية
               <input
+                disabled={live && approved}
                 type="file"
                 multiple
                 accept=".pdf,.png,.jpg,.jpeg"
@@ -355,7 +398,11 @@ function Editor({ initial }: { initial: Item }) {
                 }}
               />
             </label>
-            <small className="muted">تُقبل ملفات PDF وPNG وJPEG حتى ١٥ ميغابايت لكل ملف.</small>
+            <small className="muted">
+              {live && approved
+                ? 'يمكن إضافة المرفقات إلى المسودة أو عند طلب التعديل.'
+                : 'تُقبل ملفات PDF وPNG وJPEG حتى ' + attachmentLimitLabel(user.maxAttachmentBytes) + ' لكل ملف.'}
+            </small>
             {!!files.length && (
               <label className={styles.check}>
                 <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} />
@@ -366,10 +413,14 @@ function Editor({ initial }: { initial: Item }) {
           <section className={styles.block}>
             <div className={styles.row}>
               <h2>تنبيهات السلامة</h2>
-              <Button type="button" variant="secondary" onClick={() => setDialog('warning')}>
-                <Plus size={18} />
-                إضافة محذور
-              </Button>
+              {live && approved ? (
+                <small className="muted">يمكن إضافة محاذير جديدة بعد الإعادة للمراجعة.</small>
+              ) : (
+                <Button type="button" variant="secondary" onClick={() => setDialog('warning')}>
+                  <Plus size={18} />
+                  إضافة محذور
+                </Button>
+              )}
             </div>
             <Warnings warnings={item.warnings} />
             <label className={styles.check}>
@@ -381,7 +432,7 @@ function Editor({ initial }: { initial: Item }) {
               المعلومات التوثيقية غير مكتملة
             </label>
           </section>
-        </div>
+        </fieldset>
         <aside className={'panel ' + styles.save}>
           <h2>متطلبات المراجعة</h2>
           <ul>
@@ -404,7 +455,7 @@ function Editor({ initial }: { initial: Item }) {
             <Button
               type="button"
               pending={operation === 'submit'}
-              disabled={writing || pending}
+              disabled={writing || pending || stale}
               onClick={() => save(true)}
             >
               {item.status === 'NEEDS_REVISION' ? 'إعادة الإرسال للمراجعة' : 'إرسال للمراجعة'}
@@ -414,7 +465,7 @@ function Editor({ initial }: { initial: Item }) {
             type="submit"
             variant={approved ? 'primary' : 'secondary'}
             pending={operation === 'save'}
-            disabled={writing || pending}
+            disabled={writing || pending || stale}
           >
             <FloppyDisk size={18} />
             {approved
@@ -423,9 +474,13 @@ function Editor({ initial }: { initial: Item }) {
                 ? 'حفظ التعديلات'
                 : 'حفظ مسودة'}
           </Button>
-          <Link className={styles.action} href={cancel}>
-            إلغاء
-          </Link>
+          {writing ? (
+            <span aria-disabled="true" className="muted">إلغاء</span>
+          ) : (
+            <Link className={styles.action} href={cancel}>
+              إلغاء
+            </Link>
+          )}
         </aside>
       </form>
       {dialog === 'source' && <SourceEditor close={close} onSaved={link} />}

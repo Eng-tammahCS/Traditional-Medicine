@@ -70,6 +70,7 @@ describe('Identity and access control over HTTP', () => {
       ...initialEnv,
       JWT_SECRET: randomBytes(48).toString('base64url'),
       JWT_EXPIRES_IN: '1h',
+      MAX_ATTACHMENT_SIZE_MB: '2',
       CORS_ORIGIN: 'https://portal.example.org',
     };
     passwordHash = await hash(password, 4);
@@ -111,6 +112,7 @@ describe('Identity and access control over HTTP', () => {
     user.role.code = RoleCode.RESEARCHER;
     const response = await api().get('/auth/me').set('Authorization', header).expect(200);
     expect(response.body.role).toBe(RoleCode.RESEARCHER);
+    expect(response.body.maxAttachmentBytes).toBe(2 * 1024 * 1024);
     expect(response.body).not.toHaveProperty('passwordHash');
     expect(response.body).not.toHaveProperty('tokenVersion');
     await api().get('/users').set('Authorization', header).expect(403);
@@ -128,6 +130,7 @@ describe('Identity and access control over HTTP', () => {
     expect(cookie).toContain('Max-Age=3600');
     expect(login.body).not.toHaveProperty('accessToken');
     expect(login.body.user).not.toHaveProperty('passwordHash');
+    expect(login.body.user.maxAttachmentBytes).toBe(2 * 1024 * 1024);
     const key = cookie.split(';')[0];
     await api().get('/auth/me').set('Cookie', key).expect(200);
     await api().post('/auth/logout').set('Cookie', key).set('Origin', 'https://other.example.org').expect(403);

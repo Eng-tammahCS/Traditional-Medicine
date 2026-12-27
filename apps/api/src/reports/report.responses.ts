@@ -50,3 +50,19 @@ export class ReviewerCount {
   @ApiProperty({ enum: ReviewDecision }) decision: ReviewDecision;
   @ApiProperty() _count: number;
 }
+
+class ReviewedTitle {
+  @ApiProperty() title: string;
+}
+
+class PersonalReview {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ format: 'uuid' }) itemId: string;
+  @ApiProperty({ type: ReviewedTitle }) item: ReviewedTitle;
+  @ApiProperty({ enum: ReviewDecision }) decision: ReviewDecision;
+  @ApiProperty({ type: Date }) createdAt: Date;
+}
+
+export class PersonalReviewPage extends PageResult {
+  @ApiProperty({ type: [PersonalReview] }) items: PersonalReview[];
+}

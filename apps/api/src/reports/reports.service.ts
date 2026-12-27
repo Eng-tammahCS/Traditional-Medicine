@@ -3,6 +3,7 @@ import { RoleCode } from '@traditional-medicine/shared';
 import { Actor } from '../common/access';
 import { pagination, PageQueryDto } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReviewQueryDto } from './review-query.dto';
 
 @Injectable()
 export class ReportsService {
@@ -59,6 +60,20 @@ export class ReportsService {
       this.db.user.count(),
     ]);
     return { items: users.map(({ _count, role, ...u }) => ({ ...u, role: role.code, ..._count })), total, page, pageSize };
+  }
+
+  async myReviews(reviewerId: string, query: ReviewQueryDto) {
+    const { decision, page, pageSize } = query;
+    const where = { reviewerId, decision };
+    const [items, total] = await this.db.$transaction([
+      this.db.review.findMany({
+        where, ...pagination(query),
+        select: { id: true, itemId: true, item: { select: { title: true } }, decision: true, createdAt: true },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+      this.db.review.count({ where }),
+    ]);
+    return { items, total, page, pageSize };
   }
 
   mine(actor: Actor) {

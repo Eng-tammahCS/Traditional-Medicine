@@ -9,6 +9,12 @@
     "pnpm": ">=11.10.0"
   },
   "scripts": {
+    "dev": "pnpm db:generate && pnpm --filter @traditional-medicine/api build && node scripts/stack.mjs dev",
+    "start:local": "pnpm db:generate && pnpm build && node scripts/stack.mjs local",
+    "stop:local": "node scripts/stack.mjs stop",
+    "dev:demo": "pnpm --filter @traditional-medicine/shared build && node scripts/stack.mjs demo",
+    "test:demo": "pnpm --filter @traditional-medicine/shared build && node scripts/stack.mjs verify-demo",
+    "test:e2e": "pnpm db:generate && pnpm build && node scripts/stack.mjs test",
     "dev:api": "pnpm --filter @traditional-medicine/api dev",
     "dev:web": "pnpm --filter @traditional-medicine/web dev",
     "build": "pnpm -r build",
@@ -20,6 +26,8 @@
     "db:seed": "pnpm --filter @traditional-medicine/api prisma:seed",
     "verify:api": "pnpm --filter @traditional-medicine/api verify:stage1",
     "verify:web": "pnpm --filter @traditional-medicine/web verify:stage2",
+    "verify:motion": "node apps/web/scripts/card-motion.mjs",
+    "verify:theme": "node apps/web/scripts/theme.mjs",
     "ui:detect": "pnpm dlx impeccable detect apps/web/src"
   }
 }

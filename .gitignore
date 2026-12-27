@@ -25,6 +25,8 @@ playwright-report/
 *.log
 
 # Local Runtime Storage (Uploads & DB Backups)
+storage/.local/
+**/.next-demo/
 storage/uploads/*
 !storage/uploads/.gitkeep
 storage/backups/*

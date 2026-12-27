@@ -1,0 +1,17 @@
+---
+description: Next.js App Router RTL-first engineering, Impeccable design standards, sovereign OKLCH palette, Arabic typography, and Phosphor icons
+globs: apps/web/**/*
+alwaysApply: false
+---
+
+# Frontend & Impeccable UI Standards (Next.js + RTL)
+
+- **Design Authority:** Read `DESIGN.md` and `docs/DESIGN.md` before building or styling UI. Run `pnpm dlx impeccable detect` to eliminate anti-patterns.
+- **Strict RTL Layout:** Root `<html lang="ar" dir="rtl">`. Use logical Tailwind utilities exclusively (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `border-s-*`). Never use `ml-*`/`mr-*`/`pl-*`/`pr-*` for directional layout.
+- **Typography & Colors:**
+  - Use `IBM Plex Sans Arabic` for UI/body (`leading-relaxed`, `max-w-[72ch]`), `Amiri` for heritage headings/citations, and `tabular-nums` for numbers/dates. Never apply positive `letter-spacing` to Arabic text.
+  - Use the Sovereign OKLCH tokens (`#FAF8F3` warm ivory surface, `#0E1C2A` navy-ink foreground, `#0B3D33` sovereign emerald primary, `#9C7223` manuscript brass accents). Never use purple/indigo gradients or pure `#000000`.
+- **Icons:** Use `@phosphor-icons/react` exclusively; wrap directional arrows/carets in `<RtlIcon />` (`rtl:-scale-x-100`).
+- **Mandatory Safety & Feedback UX:**
+  - Render persistent `SafetyCharterBar` on all `(public)` pages and `DocumentarySealBadge` on every published item (`UI-015`).
+  - Provide all 4 UI states (`Skeleton` loading, guided `Empty`, actionable Arabic `Error`, `Success`), button `isPending` indicators, `Sonner` RTL toasts (`bottom-left`), and mandatory reason modals for `NEEDS_REVISION`, `REJECTED`, and `ARCHIVED`.

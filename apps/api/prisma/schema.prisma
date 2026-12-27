@@ -1,0 +1,308 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleCode {
+  SYSTEM_ADMIN
+  CONTENT_MANAGER
+  RESEARCHER
+  SCIENTIFIC_REVIEWER
+  HEALTH_SPECIALIST
+  VISITOR
+}
+
+enum KnowledgeItemStatus {
+  DRAFT
+  IN_REVIEW
+  NEEDS_REVISION
+  APPROVED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SourceType {
+  BOOK
+  MANUSCRIPT
+  DOCUMENTED_INTERVIEW
+  STUDY
+  FIELD_EXPERIENCE
+  ELECTRONIC_REFERENCE
+}
+
+enum ReviewDecision {
+  APPROVE
+  REQUEST_REVISION
+  REJECT
+}
+
+enum WarningSeverity {
+  INFO
+  MODERATE
+  HIGH
+  CRITICAL
+}
+
+enum AuditAction {
+  AUTH_LOGIN
+  AUTH_LOGOUT
+  USER_CREATED
+  USER_UPDATED
+  USER_STATUS_CHANGED
+  USER_PASSWORD_CHANGED
+  CATEGORY_CREATED
+  CATEGORY_UPDATED
+  SOURCE_CREATED
+  SOURCE_UPDATED
+  ITEM_CREATED
+  ITEM_UPDATED
+  ITEM_SUBMITTED
+  ITEM_REVIEW_DECIDED
+  ITEM_PUBLISHED
+  ITEM_RETURNED_TO_REVIEW
+  ITEM_ARCHIVED
+  WARNING_ADDED
+  ATTACHMENT_UPLOADED
+  BACKUP_EXPORTED
+}
+
+model Role {
+  id     String   @id @default(uuid()) @db.Uuid
+  code   RoleCode @unique
+  nameAr String
+  users  User[]
+}
+
+model User {
+  id            String          @id @default(uuid()) @db.Uuid
+  email         String          @unique
+  fullName      String
+  passwordHash  String
+  roleId        String          @db.Uuid
+  role          Role            @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  isActive      Boolean         @default(true)
+  tokenVersion  Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  items         KnowledgeItem[]
+  reviews       Review[]
+  warnings      Warning[]
+  revisions     ItemRevision[]
+  notifications Notification[]
+  attachments   Attachment[]
+  sources       Source[]
+  auditLogs     AuditLog[]
+
+  @@index([roleId, isActive])
+}
+
+model Category {
+  id               String          @id @default(uuid()) @db.Uuid
+  nameAr           String
+  slug             String          @unique
+  description      String?
+  isActive         Boolean         @default(true)
+  parentId         String?         @db.Uuid
+  parent           Category?       @relation("Hierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children         Category[]      @relation("Hierarchy")
+  primaryItems     KnowledgeItem[] @relation("Primary")
+  subcategoryItems KnowledgeItem[] @relation("Secondary")
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([parentId, isActive])
+}
+
+model KnowledgeItem {
+  id                    String              @id @default(uuid()) @db.Uuid
+  title                 String
+  slug                  String              @unique @default(uuid())
+  description           String?
+  region                String?
+  normalizedTitle       String              @default("")
+  normalizedDescription String              @default("")
+  normalizedRegion      String              @default("")
+  isIncomplete          Boolean             @default(false)
+  status                KnowledgeItemStatus @default(DRAFT)
+  authorId              String              @db.Uuid
+  author                User                @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  primaryCategoryId     String?             @db.Uuid
+  primaryCategory       Category?           @relation("Primary", fields: [primaryCategoryId], references: [id], onDelete: Restrict)
+  subcategoryId         String?             @db.Uuid
+  subcategory           Category?           @relation("Secondary", fields: [subcategoryId], references: [id], onDelete: Restrict)
+  version               Int                 @default(1)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  publishedAt           DateTime?
+  archivedAt            DateTime?
+  archiveReason         String?
+  sources               ItemSource[]
+  keywords              ItemKeyword[]
+  reviews               Review[]
+  warnings              Warning[]
+  revisions             ItemRevision[]
+  attachments           Attachment[]
+  notifications         Notification[]
+
+  @@index([status, primaryCategoryId])
+  @@index([status, publishedAt, id])
+  @@index([subcategoryId])
+  @@index([region])
+  @@index([authorId, status])
+  @@index([normalizedTitle(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([normalizedDescription(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([normalizedRegion(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([createdAt])
+}
+
+model Source {
+  id              String       @id @default(uuid()) @db.Uuid
+  type            SourceType
+  title           String
+  normalizedTitle String
+  author          String?
+  year            Int?
+  url             String?
+  createdById     String       @db.Uuid
+  createdBy       User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  items           ItemSource[]
+  attachments     Attachment[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([type])
+  @@index([createdById])
+  @@index([normalizedTitle(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model ItemSource {
+  itemId   String        @db.Uuid
+  sourceId String        @db.Uuid
+  item     KnowledgeItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  source   Source        @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
+  @@id([itemId, sourceId])
+  @@index([sourceId])
+}
+
+model Keyword {
+  id             String        @id @default(uuid()) @db.Uuid
+  name           String
+  normalizedName String        @unique
+  items          ItemKeyword[]
+
+  @@index([normalizedName(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model ItemKeyword {
+  itemId    String        @db.Uuid
+  keywordId String        @db.Uuid
+  item      KnowledgeItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  keyword   Keyword       @relation(fields: [keywordId], references: [id], onDelete: Restrict)
+
+  @@id([itemId, keywordId])
+  @@index([keywordId])
+}
+
+model Review {
+  id         String         @id @default(uuid()) @db.Uuid
+  itemId     String         @db.Uuid
+  item       KnowledgeItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  reviewerId String         @db.Uuid
+  reviewer   User           @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  decision   ReviewDecision
+  notes      String?
+  createdAt  DateTime       @default(now())
+
+  @@index([itemId, createdAt])
+  @@index([reviewerId, createdAt])
+}
+
+model ItemRevision {
+  id         String               @id @default(uuid()) @db.Uuid
+  itemId     String               @db.Uuid
+  item       KnowledgeItem        @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  actorId    String               @db.Uuid
+  actor      User                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  fromStatus KnowledgeItemStatus?
+  toStatus   KnowledgeItemStatus
+  note       String?
+  snapshot   Json?
+  createdAt  DateTime             @default(now())
+
+  @@index([itemId, createdAt])
+}
+
+model Attachment {
+  id              String         @id @default(uuid()) @db.Uuid
+  originalName    String
+  mimeType        String
+  sizeBytes       Int
+  storageKey      String         @unique
+  rightsConfirmed Boolean
+  itemId          String?        @db.Uuid
+  item            KnowledgeItem? @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  sourceId        String?        @db.Uuid
+  source          Source?        @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  uploadedById    String         @db.Uuid
+  uploadedBy      User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt       DateTime       @default(now())
+
+  @@index([itemId])
+  @@index([sourceId])
+}
+
+model Warning {
+  id        String          @id @default(uuid()) @db.Uuid
+  itemId    String          @db.Uuid
+  item      KnowledgeItem   @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  authorId  String          @db.Uuid
+  author    User            @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  text      String
+  severity  WarningSeverity
+  createdAt DateTime        @default(now())
+
+  @@index([itemId])
+}
+
+model Notification {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @db.Uuid
+  user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  itemId    String?        @db.Uuid
+  item      KnowledgeItem? @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  message   String
+  readAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  actorId    String      @db.Uuid
+  actor      User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     AuditAction
+  entityType String
+  entityId   String
+  details    Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+model SearchLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  term      String
+  createdAt DateTime @default(now())
+
+  @@index([term])
+  @@index([createdAt])
+}

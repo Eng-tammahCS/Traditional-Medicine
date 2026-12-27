@@ -1,0 +1,46 @@
+.container-page {
+  inline-size: min(1220px, 89%);
+  margin-inline: auto;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.brand:hover {
+  text-decoration: none;
+}
+.brand span {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.25;
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  flex-wrap: wrap;
+  font-size: 0.94rem;
+}
+.crumbs > a {
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .container-page {
+    inline-size: 91%;
+  }
+  .brand svg {
+    inline-size: 44px;
+    block-size: 46px;
+  }
+  .brand span {
+    font-size: 1.56rem;
+  }
+  .brand {
+    gap: 6px;
+  }
+}

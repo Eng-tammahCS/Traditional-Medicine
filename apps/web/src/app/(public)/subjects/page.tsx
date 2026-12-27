@@ -1,0 +1,22 @@
+import Image from 'next/image'
+import { SubjectIndex, Trail } from '@/components/catalogue'
+export const metadata = { title: 'التصنيفات' }
+export default function Subjects() {
+  return (
+    <div className="container-page sub-page">
+      <Trail current="التصنيفات" />
+      <h1>تصنيفات الأرشيف</h1>
+      <p className="lead">اختر موضوعًا لاستعراض مواده المنشورة ومصادرها.</p>
+      <Image
+        className="specimen-banner"
+        alt="غصن زيتون ورمّانة ووردة دمشقية حول رسم نباتي وميزان نحاسي"
+        src="/specimens.webp"
+        width={2172}
+        height={724}
+        sizes="(max-width: 1370px) 92vw, 1220px"
+        preload
+      />
+      <SubjectIndex />
+    </div>
+  )
+}

@@ -1,0 +1,16 @@
+---
+description: NestJS modular architecture, Prisma transaction safety, RBAC guards, DTO validation, and AuditLog conventions
+globs: apps/api/**/*
+alwaysApply: false
+---
+
+# Backend Standards (NestJS + Prisma + PostgreSQL 17)
+
+- **Architecture:** Keep controllers thin (HTTP routing, Swagger decorators, DTO binding). Place all business rules and state transitions inside domain services.
+- **State Machine Enforcement:** Route every `KnowledgeItem` status change through `ItemStateMachineService` inside a `prisma.$transaction([...])` that atomically updates status, records `ItemRevision` / `Review`, and writes an immutable `AuditLog`.
+- **Submission Validation (`FR-KNW-013`):** Reject transition to `IN_REVIEW` unless `title`, `primaryCategoryId`, `description`, and `>= 1` linked `ItemSource` exist. Lock researcher edits while `status === 'IN_REVIEW'`.
+- **RBAC & Security:**
+  - Protect all non-public routes with `JwtAuthGuard` + `RolesGuard` (`@Roles(RoleCode.SCIENTIFIC_REVIEWER)`).
+  - Verify user `isActive === true` on authentication and token validation.
+  - Strip internal reviewer notes, rejection reasons, and user emails from public serializer DTOs (`NFR-PRI-001`, `NFR-PRI-002`).
+- **Uploads:** Store attachments locally outside executable public paths, validate MIME type & max size, and require source/item linkage.

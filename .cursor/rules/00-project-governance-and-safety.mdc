@@ -1,0 +1,18 @@
+---
+description: Core governance, medical safety boundaries, 7-state machine, pnpm enforcement, and strict 3-stage execution isolation
+alwaysApply: true
+---
+
+# Core Project Governance & Safety Rules
+
+1. **Package Manager:** Use **`pnpm` exclusively** (`pnpm.cmd` on Windows PowerShell). Never run `npm install`, `yarn`, or `npx` (use `pnpm dlx`).
+2. **Strict Phase Gate (`docs/EXECUTION_PLAN.md`):**
+   - Stage 1 = Database (`PostgreSQL 17` + `Prisma`) & Backend (`apps/api`) ONLY.
+   - Stage 2 = Frontend (`apps/web` + `Impeccable`) ONLY.
+   - Stage 3 = Full Integration, E2E & Security Verification ONLY.
+   - Never implement deliverables from two stages in the same execution run.
+3. **Safety & Scope Boundaries (`docs/SRS.md`):**
+   - Public queries MUST strictly enforce `status = 'PUBLISHED'`. Never expose `DRAFT`, `IN_REVIEW`, `NEEDS_REVISION`, `APPROVED`, `REJECTED`, or `ARCHIVED` to unauthenticated visitors.
+   - Never build visitor comments/ratings, visitor uploads, numeric reliability scores, or multi-role per user in v1 (all deferred to `docs/FUTURE_WORK.md`).
+   - Every user account has **exactly one role** (`BR-016`).
+   - Never delete users with linked records (`isActive = false` deactivation only) and never mutate or delete `AuditLog` entries.

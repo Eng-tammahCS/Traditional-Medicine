@@ -1,29 +1,45 @@
-# Dependencies / env
+# Dependencies & Forbidden Lockfiles (pnpm ONLY)
 node_modules/
+.pnpm-store/
+package-lock.json
+yarn.lock
+bun.lockb
+
+# Environment Variables
 .env
 .env.*
 !.env.example
 
-# Build / cache
+# Build & Framework Outputs
 dist/
 build/
 .next/
+out/
+.turbo/
 .cache/
 coverage/
+.impeccable/
+test-results/
+playwright-report/
+*.tsbuildinfo
 *.log
 
-# OS / editor
+# Local Runtime Storage (Uploads & DB Backups)
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/backups/*
+!storage/backups/.gitkeep
+
+# Track project rules and governance skills, exclude local third-party tooling.
+.agents/skills/impeccable/
+.cursor/skills/impeccable/
+.cursor/agents/impeccable-*.md
+.cursor/hooks.json
+
+# OS & Editor Local State
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
 *.swp
 *~
-
-# Python
-__pycache__/
-.venv/
-venv/
-
-# Temp extracts
-_pdf_extract.txt

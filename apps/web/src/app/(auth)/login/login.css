@@ -1,0 +1,129 @@
+.signin {
+  min-block-size: 100dvh;
+  padding-block-end: 55px;
+}
+.signin-art {
+  display: none;
+}
+@media (min-width: 960px) {
+  .signin {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    inline-size: min(1220px, 92%);
+    margin-inline: auto;
+    align-items: center;
+  }
+  .signin > header {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+  }
+  .signin-art {
+    display: block;
+    inline-size: min(510px, 89%);
+    block-size: auto;
+    justify-self: center;
+    mix-blend-mode: multiply;
+  }
+}
+.signin > header,
+.signin > header > a,
+.role-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.signin > header {
+  justify-content: space-between;
+  padding-block: 19px;
+  border-block-end: 1px solid var(--border);
+}
+.signin-body {
+  margin: 35px auto 0;
+  inline-size: min(510px, 92%);
+}
+.signin-body h1 {
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 2.4rem;
+  color: var(--primary);
+}
+.signin-body > p {
+  text-align: center;
+}
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--background-muted);
+  padding: 5px;
+  margin-block: 22px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+.mode-switch button {
+  padding: 8px 6px;
+  border-radius: 6px;
+  min-block-size: 44px;
+  font-weight: 600;
+}
+.mode-switch button[aria-pressed='true'] {
+  color: var(--card);
+  background: var(--primary);
+}
+.signin-hint,
+.login-error {
+  font-size: 0.94rem;
+  margin-block-end: 14px;
+}
+.login-error {
+  color: var(--danger);
+}
+.role-list {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.role-list button {
+  padding: 13px 20px;
+  gap: 16px;
+  text-align: start;
+  inline-size: 100%;
+  color: var(--primary);
+}
+.role-list button + button {
+  border-block-start: 1px solid var(--border);
+}
+.role-list button:hover {
+  background: #eaf1e8;
+}
+.role-list button span {
+  display: grid;
+  flex: 1;
+}
+.role-list small {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.password-input {
+  position: relative;
+}
+.password-input .icon-button {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+}
+.password-input input {
+  padding-inline-end: 48px;
+}
+@media (max-width: 560px) {
+  .role-list button {
+    padding: 12px;
+    gap: 10px;
+  }
+  .signin > header > a:not(.brand) {
+    font-size: 0.88rem;
+  }
+  .signin-body {
+    margin-block-start: 26px;
+  }
+}

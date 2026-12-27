@@ -1,0 +1,4 @@
+.impeccable/
+.playwright/
+test-results/
+next-env.d.ts

@@ -1,0 +1,143 @@
+'use client'
+
+import { useState } from 'react'
+import { Plus, Warning } from '@phosphor-icons/react'
+import { Button, Dialog, WarningCallout } from '@/components/ui'
+import { date, id, useLibrary } from '@/lib/store'
+import {
+  WARNING_SEVERITY_LABELS_AR,
+  type Item,
+  type Severity,
+  type Warning as ItemWarning,
+} from '@/lib/types'
+import { currentItem, hasText, logChange, person, safety } from './rules'
+import styles from './items.module.css'
+
+export function WarningEditor({
+  close,
+  save,
+}: {
+  close: () => void
+  save: (warning: ItemWarning) => Promise<boolean>
+}) {
+  const { user, pending } = useLibrary()
+  const [severity, setSeverity] = useState<Severity>('INFO')
+  const [text, setText] = useState('')
+  async function add() {
+    if (!hasText(text) || pending) return
+    if (
+      await save({
+        id: id(),
+        severity,
+        text: text.trim(),
+        authorId: user.id,
+        createdAt: new Date().toISOString(),
+      })
+    )
+      close()
+  }
+  return (
+    <Dialog
+      open
+      title="إضافة محذور سلامة"
+      onClose={() => {
+        if (!pending) close()
+      }}
+    >
+      <form
+        className="stack"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void add()
+        }}
+      >
+        <label>
+          درجة الأهمية
+          <select value={severity} onChange={(event) => setSeverity(event.target.value as Severity)}>
+            {Object.entries(WARNING_SEVERITY_LABELS_AR).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          نص المحذور
+          <textarea
+            required
+            rows={4}
+            maxLength={2000}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="اكتب تنبيهًا عامًا، وتجنّب التشخيص أو توجيه وصفة شخصية."
+          />
+        </label>
+        <p className="muted">سيظهر التنبيه ودرجة أهميته للزوار عند النشر.</p>
+        <div className="actions">
+          <Button type="submit" pending={pending} disabled={!hasText(text)}>
+            إضافة المحذور
+          </Button>
+          <Button type="button" variant="secondary" disabled={pending} onClick={close}>
+            إلغاء
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+export function Warnings({ warnings }: { warnings: ItemWarning[] }) {
+  const { data } = useLibrary()
+  return warnings.map((warning) => (
+    <div key={warning.id} className={styles.warning} data-critical={warning.severity === 'CRITICAL'}>
+      <strong className={styles.inline}>
+        <Warning size={18} weight="fill" />
+        {WARNING_SEVERITY_LABELS_AR[warning.severity]}
+      </strong>
+      <p className={styles.note}>{warning.text}</p>
+      <small>
+        {person(data, warning.authorId)} · {date(warning.createdAt)}
+      </small>
+    </div>
+  ))
+}
+
+export function ItemSafety({ item }: { item: Item }) {
+  const { user, pending, commit } = useLibrary()
+  const [open, setOpen] = useState(false)
+  const allowed = safety(item, user)
+  function apply(warning?: ItemWarning) {
+    const note = warning
+      ? 'إضافة محذور سلامة'
+      : item.isIncomplete
+        ? 'إزالة علامة نقص المعلومات'
+        : 'تحديد معلومات غير مكتملة'
+    return commit(note, item.id, (draft) => {
+      const current = currentItem(draft, item)
+      if (!safety(current, user)) throw new Error('لا تتوفر صلاحية التعديل الآن.')
+      if (warning) current.warnings.unshift(warning)
+      else current.isIncomplete = !current.isIncomplete
+      logChange(current, user, note)
+    })
+  }
+  return (
+    <section className={styles.block} id="safety">
+      <h2>محاذير السلامة</h2>
+      {item.isIncomplete && <WarningCallout>المعلومات التوثيقية لهذه المادة غير مكتملة.</WarningCallout>}
+      <Warnings warnings={item.warnings} />
+      {!item.warnings.length && <p className="muted">لم تُسجّل محاذير لهذه المادة بعد.</p>}
+      {allowed && (
+        <div className="actions">
+          <Button variant="secondary" disabled={pending} onClick={() => setOpen(true)}>
+            <Plus size={18} />
+            إضافة محذور
+          </Button>
+          <Button variant="ghost" pending={pending && !open} onClick={() => apply()}>
+            {item.isIncomplete ? 'إزالة علامة النقص' : 'تمييز المعلومات كغير مكتملة'}
+          </Button>
+        </div>
+      )}
+      {open && allowed && <WarningEditor save={apply} close={() => setOpen(false)} />}
+    </section>
+  )
+}

@@ -1,0 +1,14 @@
+---
+description: PostgreSQL 17 and Prisma schema rules, referential integrity, audit immutability, and Arabic UTF-8 indexing
+globs: **/prisma/**/*
+alwaysApply: false
+---
+
+# PostgreSQL 17 & Prisma Schema Conventions
+
+- **Referential Integrity (`DR-INT-001..006`):**
+  - Use `onDelete: Restrict` on `KnowledgeItem.authorId`, `KnowledgeItem.primaryCategoryId`, and `Review.reviewerId` so historical authorship and review trails can never be orphaned.
+  - Deactivate accounts via `isActive Boolean @default(true)` rather than deleting rows.
+- **Single Role Baseline (`BR-016`):** `User` links to `Role` via a single mandatory `roleId` foreign key in v1.
+- **Audit Immutability:** `AuditLog` and `Review` records are append-only history tables (no update or delete operations exposed).
+- **Performance (`NFR-PER-001`):** Index `KnowledgeItem(status, primaryCategoryId)`, `KnowledgeItem(region)`, `Source(type)`, and `AuditLog(entityType, entityId, createdAt)`.

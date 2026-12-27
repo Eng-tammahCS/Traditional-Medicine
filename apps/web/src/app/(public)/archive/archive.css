@@ -1,0 +1,249 @@
+.catalogue-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-block: 18px 35px;
+}
+.catalogue-tools .archive-search {
+  max-inline-size: 800px;
+}
+.filter-toggle {
+  display: none;
+}
+.archive-layout {
+  display: grid;
+  grid-template-columns: 275px minmax(0, 1fr);
+  gap: 4%;
+}
+.filter-panel {
+  border-inline-end: 1px solid var(--border);
+  padding-inline-end: 26px;
+}
+.filter-panel h2,
+.result-head,
+.result-head label,
+.active-filters,
+.active-filters button,
+.keywords,
+.article-meta,
+.download-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.filter-panel h2 {
+  margin-block: 4px 24px;
+  font-size: 1.18rem;
+}
+.archive-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.archive-filter summary {
+  font-weight: 600;
+  color: var(--primary);
+}
+.archive-filter details label {
+  margin-block-start: 12px;
+}
+.archive-filter select {
+  font-size: 0.94rem;
+  text-overflow: ellipsis;
+}
+.archive-filter .btn-ghost {
+  margin-block-start: -10px;
+}
+.archive-filter [role='alert'] {
+  color: var(--danger);
+}
+.result-head {
+  justify-content: space-between;
+  margin-block-end: 18px;
+  flex-wrap: wrap;
+}
+.result-head label {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.result-head select {
+  inline-size: auto;
+  font-size: 0.92rem;
+  min-block-size: 40px;
+}
+.active-filters,
+.keywords {
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-block-end: 18px;
+}
+.active-filters button,
+.keywords a {
+  color: var(--primary);
+  font-weight: 500;
+  background: #e6ede7;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.active-filters button:last-child {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.active-filters button:hover,
+.keywords a:hover {
+  background: #d7e7de;
+}
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 30%);
+  gap: 6%;
+  align-items: start;
+}
+.detail-heading {
+  border-block-end: 1px solid var(--border);
+  padding-block: 16px 25px;
+  margin-block-end: 26px;
+}
+.article-meta {
+  gap: 19px;
+  flex-wrap: wrap;
+  font-size: 1rem;
+  font-weight: 600;
+  margin-block-end: 14px;
+}
+.detail-tools {
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+}
+.detail-tools .plate {
+  inline-size: min(90%, 285px);
+}
+.detail-tools .actions {
+  justify-content: center;
+}
+.prose .warning-callout {
+  font-size: 1rem;
+  margin-block-end: 24px;
+}
+.warning-callout > div > * + div {
+  margin-block-start: 6px;
+}
+.citations {
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 35px;
+}
+.citations li {
+  border-block-end: 1px solid var(--border);
+  padding-block: 16px;
+}
+.citations li > span {
+  font-size: 0.9rem;
+  color: var(--brass-ink);
+  margin-inline-end: 12px;
+}
+.citations li > strong {
+  font-family: var(--font-serif);
+  font-size: 1.34rem;
+}
+.citations li > div,
+.document-note,
+.download-link {
+  font-size: 1rem;
+}
+.document-note {
+  color: var(--muted);
+}
+.download-link {
+  margin-block: 10px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .archive-layout {
+    grid-template-columns: 238px minmax(0, 1fr);
+  }
+  .filter-panel {
+    padding-inline-end: 18px;
+  }
+  .result-area .record .plate {
+    inline-size: 80px;
+  }
+}
+@media (max-width: 820px) {
+  .filter-toggle {
+    display: inline-flex;
+  }
+  .filter-panel {
+    display: none;
+  }
+  .catalogue-tools {
+    margin-block: 13px 21px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .catalogue-tools .archive-search {
+    flex: 1;
+    min-inline-size: 245px;
+  }
+  .archive-layout,
+  .detail-layout {
+    display: block;
+  }
+  .detail-tools .plate {
+    display: none;
+  }
+  .detail-tools {
+    justify-items: start;
+  }
+  .detail-heading {
+    padding-block-start: 0;
+  }
+}
+@media (max-width: 540px) {
+  .catalogue-tools .archive-search {
+    flex-basis: 100%;
+  }
+  .result-head {
+    font-size: 0.9rem;
+  }
+  .result-head h2 {
+    font-size: 1.08rem;
+  }
+  .result-head label {
+    font-size: 0.85rem;
+    gap: 6px;
+  }
+  .result-head select {
+    padding-inline: 6px;
+  }
+  .prose {
+    font-size: 1.04rem;
+  }
+  .detail-heading h1 {
+    font-size: 2rem;
+  }
+}
+@media print {
+  .public-header,
+  .public-footer,
+  .detail-tools,
+  .public-trail,
+  .skip-link {
+    display: none;
+  }
+  .charter {
+    position: static;
+    background: none;
+    color: inherit;
+  }
+  .detail-layout {
+    display: block;
+  }
+  .prose {
+    max-inline-size: 100%;
+  }
+}

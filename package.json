@@ -1,0 +1,25 @@
+{
+  "name": "traditional-medicine-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "منصة الطب الأصيل — توثيق الخبرات والموروث الطبي العربي الصحيح (NestJS + PostgreSQL 17 + Next.js RTL)",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=11.10.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @traditional-medicine/api dev",
+    "dev:web": "pnpm --filter @traditional-medicine/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "db:generate": "pnpm --filter @traditional-medicine/api prisma:generate",
+    "db:migrate": "pnpm --filter @traditional-medicine/api prisma:migrate",
+    "db:deploy": "pnpm --filter @traditional-medicine/api prisma:deploy",
+    "db:seed": "pnpm --filter @traditional-medicine/api prisma:seed",
+    "verify:api": "pnpm --filter @traditional-medicine/api verify:stage1",
+    "verify:web": "pnpm --filter @traditional-medicine/web verify:stage2",
+    "ui:detect": "pnpm dlx impeccable detect apps/web/src"
+  }
+}

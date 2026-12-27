@@ -1,0 +1,287 @@
+:root {
+  --tint: color-mix(in oklch, var(--primary) 9%, var(--card));
+  --control-relief: inset 0 1px 0 rgb(255 255 255 / .38), inset 0 -2px 3px rgb(12 44 40 / .06), 0 1px 2px rgb(12 44 40 / .05);
+  --control-inset: inset 0 2px 4px rgb(15 39 38 / .07);
+  --header-shadow: 0 2px 6px rgb(17 40 34 / .035);
+  --header-raised: 0 5px 16px rgb(15 35 29 / .1), 0 1px 3px rgb(15 35 29 / .06);
+}
+html[data-theme='dark'] {
+  --control-relief: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 -2px 3px rgb(2 12 11 / .2), 0 1px 2px rgb(2 12 11 / .14);
+  --control-inset: inset 0 2px 5px rgb(1 12 10 / .25);
+  --header-raised: 0 5px 18px rgb(2 11 10 / .4);
+}
+html[data-theme='dark'] ::selection {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.field-icon {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+  inline-size: 100%;
+  color: var(--primary);
+  direction: rtl;
+}
+.field-icon > svg {
+  position: absolute;
+  inset-inline-start: 13px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 160ms;
+}
+.field-multiline > svg {
+  inset-block-start: 13px;
+  transform: none;
+}
+.field-icon > :is(input, textarea) {
+  display: block;
+  min-block-size: 46px;
+  padding-inline-start: 43px;
+  border-radius: 10px;
+  box-shadow: var(--control-inset);
+}
+.field-icon > [dir='ltr'] {
+  padding-inline: 13px 43px;
+}
+.field-icon > [autocomplete$='password']::placeholder {
+  text-align: end;
+}
+/* Keep the native date picker clickable behind a single calendar symbol. */
+.field-icon > input[type='date'] {
+  position: relative;
+  direction: ltr;
+  padding-inline: 13px 43px;
+}
+.field-icon:has(input[type='date']) > svg {
+  z-index: 1;
+}
+.field-icon input[type='date']::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  inline-size: 44px;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+@supports not selector(input::-webkit-calendar-picker-indicator) {
+  .field-icon:has(input[type='date']) > svg { display: none; }
+  .field-icon > input[type='date'] { padding-inline: 13px; }
+}
+.disclosure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 42px;
+  list-style: none;
+  color: var(--primary);
+}
+.disclosure::-webkit-details-marker { display: none; }
+.disclosure > svg:last-child {
+  margin-inline-start: auto;
+  inline-size: 27px;
+  block-size: 27px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: var(--control-inset);
+  transition: transform 180ms;
+}
+details[open] > .disclosure > svg:last-child { transform: rotate(180deg); }
+.modal-box { --modal-pad: 24px; }
+.modal-top {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: calc(-1 * var(--modal-pad));
+  margin-block-start: calc(-1 * var(--modal-pad));
+  padding-block-start: var(--modal-pad);
+  background: var(--card);
+}
+@media (max-width: 680px) {
+  .modal-box { --modal-pad: 16px; }
+}
+.field-icon > textarea {
+  min-block-size: 104px;
+}
+.field-icon > :is(input, textarea):not([aria-invalid='true']):is(:hover, :focus):enabled {
+  border-color: var(--primary);
+}
+.field-icon > :is(input, textarea):focus {
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.field-icon:has([aria-invalid='true']) {
+  color: var(--danger);
+}
+.field-icon:has(:disabled) {
+  color: var(--muted);
+}
+.attachment-picker {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  min-block-size: 56px;
+  border: 1px dashed var(--field);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--primary);
+  cursor: pointer;
+}
+.attachment-picker:has(:disabled) {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.attachment-picker:not(:has(:disabled)):is(:hover, :focus-within) {
+  border-color: var(--primary);
+  background: var(--tint);
+}
+.attachment-picker:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.attachment-picker > input[type='file'] {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.btn, .pagination button, .icon-button {
+  border-radius: 10px;
+  box-shadow: var(--control-relief);
+}
+.btn:not(.btn-ghost, .btn-secondary) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -2px 3px rgb(2 18 13 / .13), 0 2px 3px rgb(12 44 40 / .09);
+}
+.btn-ghost, .icon-button, .pagination button:not([aria-current='page']),
+.theme-toggle, .section-head > a, .inline-link {
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--control-relief);
+}
+:is(.btn-ghost, .icon-button, .pagination button):hover:enabled,
+a:is(.btn-ghost, .icon-button):hover,
+.theme-toggle:is(:hover, :focus-visible),
+:is(.section-head > a, .inline-link):hover {
+  background: var(--tint);
+  border-color: color-mix(in oklch, var(--primary) 42%, var(--border));
+  text-decoration: none;
+}
+:is(.btn, .icon-button, .pagination button, .theme-toggle, .inline-link, .section-head > a):active:not(:disabled) {
+  box-shadow: var(--control-inset);
+}
+.btn[aria-busy='true'] > svg:not(.spin) {
+  display: none;
+}
+.work-account :is(.work-bell, .theme-toggle) {
+  border-radius: 50%;
+  inline-size: 42px;
+  min-inline-size: 42px;
+  min-block-size: 42px;
+}
+.section-head > a, .inline-link {
+  border-radius: 10px;
+  padding: 5px 13px;
+  min-block-size: 40px;
+}
+.crumbs > a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--tint);
+  box-shadow: var(--control-inset);
+}
+.crumbs > a:hover {
+  background: color-mix(in oklch, var(--primary) 15%, var(--card));
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .section-head > a, .inline-link { padding-inline: 8px; }
+  .crumbs > a { padding-inline: 5px; }
+}
+.drawer-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  background: rgb(3 17 25 / .55);
+  backdrop-filter: blur(3px);
+}
+.navigation-drawer {
+  position: fixed;
+  z-index: 95;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: min(22rem, 88vw);
+  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-end-end-radius: 22px;
+  border-start-end-radius: 22px;
+  box-shadow: -8px 0 42px rgb(2 13 15 / .25);
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  overflow: hidden;
+}
+.drawer-head {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 76px;
+  padding-inline: 18px;
+  border-block-end: 1px solid var(--border);
+}
+.work-mobile .drawer-head { border-color: #ffffff2b; }
+.work-mobile .drawer-head .icon-button {
+  color: inherit;
+  border-color: #ffffff30;
+  background: #ffffff0c;
+}
+.work-mobile .drawer-head .icon-button:hover { background: #ffffff20; }
+.drawer-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 15px;
+}
+.public-mobile {
+  display: grid;
+  gap: 5px;
+}
+.public-mobile a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px;
+  min-block-size: 52px;
+  font-weight: 600;
+  border-radius: 11px;
+  color: var(--foreground);
+}
+.public-mobile a svg { color: var(--primary); }
+.public-mobile a svg:last-child { margin-inline-start: auto; }
+.public-mobile a:is(:hover, [aria-current='page']) {
+  color: var(--primary);
+  background: var(--tint);
+  box-shadow: var(--control-inset);
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-shade[data-state='open'] { animation: drawer-fade 230ms ease-out; }
+  .drawer-shade[data-state='closed'] { animation: drawer-fade 180ms ease-in reverse; }
+  .navigation-drawer[data-state='open'] { animation: drawer-in 320ms cubic-bezier(.18,.85,.22,1); }
+  .navigation-drawer[data-state='closed'] { animation: drawer-in 190ms ease-in reverse; }
+}
+@keyframes drawer-fade {
+  from { opacity: 0; }
+}
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}

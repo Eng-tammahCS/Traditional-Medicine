@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState, type ComponentProps, type ReactNode } from 'react'
+import { ListBullets, type Icon } from '@phosphor-icons/react'
 import { Empty, Pagination, StatusBadge } from '@/components/ui'
 import { date, useLibrary } from '@/lib/store'
 import type { Item, Status } from '@/lib/types'
@@ -15,15 +16,16 @@ export function Switches<K extends string>({
   onSelect,
 }: {
   label: string
-  options: readonly (readonly [K, string])[]
+  options: readonly (readonly [K, string, Icon])[]
   selected: K
   onSelect: (key: K) => void
 }) {
   return (
     <div role="group" aria-label={label} className={s.switches}>
-      {options.map(([key, title]) => (
+      {options.map(([key, title, Symbol]) => (
         <button type="button" key={key} aria-pressed={selected === key} onClick={() => onSelect(key)}>
-          {title}
+          <Symbol size={18} weight={selected === key ? 'fill' : 'regular'} aria-hidden />
+          <span>{title}</span>
         </button>
       ))}
     </div>
@@ -92,6 +94,7 @@ export function StatusSummary({
       <div className={s.heading}>
         <h2>حالات المواد</h2>
         <button type="button" className={s.inlineLink} aria-pressed={!selected} onClick={() => filter()}>
+          <ListBullets size={17} aria-hidden />
           الكل ({number(total)})
         </button>
       </div>

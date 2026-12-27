@@ -12,6 +12,9 @@ import {
   PenNib,
   BookOpenText,
   ShieldCheck,
+  EnvelopeSimple,
+  LockKey,
+  SignIn,
   type Icon,
 } from '@phosphor-icons/react'
 import { z } from 'zod'
@@ -19,6 +22,7 @@ import { toast } from 'sonner'
 import { Brand } from '@/components/brand'
 import { ThemeToggle } from '@/components/theme'
 import { Button, Failure, RtlIcon, Skeleton } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
 import { demoPassword, usePreview } from '@/lib/store'
 import { LIVE } from '@/lib/mode'
 import { ApiError } from '@/lib/api'
@@ -89,7 +93,7 @@ export default function Login() {
         <Brand />
         <div className="actions">
           <ThemeToggle />
-          <Link href="/">
+          <Link className="inline-link" href="/">
             <RtlIcon icon={ArrowLeft} />
             العودة للرئيسية
           </Link>
@@ -109,6 +113,7 @@ export default function Login() {
                 setError('')
               }}
             >
+              {value ? <UsersThree size={19} aria-hidden /> : <LockKey size={19} aria-hidden />}
               {value ? 'دخول تجريبي' : 'بريد وكلمة مرور'}
             </button>
           ))}
@@ -158,36 +163,44 @@ export default function Login() {
           >
             <label>
               البريد الإلكتروني
-              <input
-                required
-                type="email"
-                dir="ltr"
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              <FieldIcon icon={EnvelopeSimple}>
+                <input
+                  required
+                  type="email"
+                  dir="ltr"
+                  autoComplete="username"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </FieldIcon>
             </label>
             <div className="password-input">
               <label>
                 كلمة المرور
-                <input
-                  required
-                  autoComplete="current-password"
-                  type={visible ? 'text' : 'password'}
-                  name="password"
-                  dir="ltr"
-                />
+                <FieldIcon icon={LockKey}>
+                  <input
+                    required
+                    autoComplete="current-password"
+                    type={visible ? 'text' : 'password'}
+                    name="password"
+                    dir="ltr"
+                    placeholder="أدخل كلمة المرور"
+                  />
+                </FieldIcon>
               </label>
               <button
                 className="icon-button"
                 type="button"
+                aria-pressed={visible}
                 aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                 onClick={() => setVisible(!visible)}
               >
-                {visible ? <EyeSlash size={21} /> : <Eye size={21} />}
+                {visible ? <EyeSlash size={21} aria-hidden /> : <Eye size={21} aria-hidden />}
               </button>
             </div>
             <Button pending={blocked} type="submit">
+              {!blocked && <RtlIcon icon={SignIn} />}
               تسجيل الدخول
             </Button>
             {!LIVE && <p className="muted">استخدم بيانات حساب المعاينة المحلي فقط. لا تُدخل بيانات حقيقية.</p>}

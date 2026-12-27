@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { PublicHeader } from '@/components/public-nav'
-import { Empty } from '@/components/ui'
+import { Empty, Forward } from '@/components/ui'
 export default function NotFound() {
   return (
     <>
@@ -8,7 +8,7 @@ export default function NotFound() {
       <main id="content">
         <Empty title="الصفحة غير متاحة" description="تحقّق من الرابط أو تصفّح الأرشيف للعثور على المادة.">
           <Link href="/archive" className="btn">
-            العودة للأرشيف
+            العودة للأرشيف <Forward />
           </Link>
         </Empty>
       </main>

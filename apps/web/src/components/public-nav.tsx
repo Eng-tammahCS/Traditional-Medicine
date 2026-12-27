@@ -1,21 +1,22 @@
 'use client'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { useState } from 'react'
-import { List, ShieldCheck, UserCircle, SquaresFour } from '@phosphor-icons/react'
+import { Books, Folders, House, Info, ShieldCheck, UserCircle, SquaresFour } from '@phosphor-icons/react'
 import { OFFICIAL_SAFETY_CHARTER_AR } from '@traditional-medicine/shared'
 import { usePreview } from '@/lib/store'
 import { LIVE } from '@/lib/mode'
 import { Brand } from './brand'
 import { ThemeToggle } from './theme'
-import { Dialog } from './ui'
+import { NavigationDrawer } from './navigation-drawer'
+import { usePinnedHeader } from './use-pinned-header'
+import { Forward } from './ui'
 
 const routes = [
-  ['/', 'الرئيسية'],
-  ['/archive', 'الأرشيف المعرفي'],
-  ['/subjects', 'التصنيفات'],
-  ['/about', 'عن المنصة'],
-]
+  ['/', 'الرئيسية', House],
+  ['/archive', 'الأرشيف المعرفي', Books],
+  ['/subjects', 'التصنيفات', Folders],
+  ['/about', 'عن المنصة', Info],
+] as const
 export function SafetyCharterBar() {
   return (
     <aside className="charter" aria-label="ميثاق السلامة">
@@ -27,44 +28,45 @@ export function SafetyCharterBar() {
 export function PublicHeader() {
   const path = usePathname()
   const { account } = usePreview()
-  const [open, setOpen] = useState(false)
-  const links = routes.map(([url, label]) => (
+  const compact = usePinnedHeader()
+  const links = (drawer = false) => routes.map(([url, label, Icon]) => (
     <Link
       key={url}
       href={url}
-      onClick={() => setOpen(false)}
       aria-current={path === url || path.startsWith(url + '/') ? 'page' : undefined}
     >
+      {drawer && <Icon size={23} aria-hidden />}
       {label}
+      {drawer && <Forward />}
     </Link>
   ))
   return (
-    <>
+    <div className="public-top" data-compact={compact}>
       <SafetyCharterBar />
       <header className="public-header">
         <div className="container-page">
           <Brand />
-          <nav aria-label="الأقسام الرئيسية">{links}</nav>
+          <nav aria-label="الأقسام الرئيسية">{links()}</nav>
           <div className="actions">
             <ThemeToggle />
             <Link className="btn btn-secondary sign-link" href={account ? '/dashboard' : '/login'}>
               {account ? <SquaresFour size={20} aria-hidden /> : <UserCircle size={21} aria-hidden />}
               {account ? 'لوحة التحكم' : 'تسجيل الدخول'}
             </Link>
-            <button
-              className="icon-button site-menu"
-              aria-label="فتح قائمة الأقسام"
-              onClick={() => setOpen(true)}
-            >
-              <List size={25} />
-            </button>
+            <NavigationDrawer>
+              <nav className="public-mobile" aria-label="الأقسام الرئيسية">
+                {links(true)}
+                <Link href={account ? '/dashboard' : '/login'}>
+                  {account ? <SquaresFour size={23} aria-hidden /> : <UserCircle size={23} aria-hidden />}
+                  {account ? 'لوحة التحكم' : 'تسجيل الدخول'}
+                  <Forward />
+                </Link>
+              </nav>
+            </NavigationDrawer>
           </div>
         </div>
-        <Dialog title="أقسام المنصة" open={open} onClose={() => setOpen(false)}>
-          <nav className="public-mobile">{links}</nav>
-        </Dialog>
       </header>
-    </>
+    </div>
   )
 }
 export function PublicFooter() {

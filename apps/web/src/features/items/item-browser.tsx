@@ -2,8 +2,12 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Books, FunnelSimple, Plus, Warning } from '@phosphor-icons/react'
+import {
+  BookOpenText, Books, Eye, FileMagnifyingGlass, FolderSimple, FunnelSimple,
+  ListChecks, MapPin, PencilSimple, Plus, ShieldWarning, SquaresFour, Warning,
+} from '@phosphor-icons/react'
 import { Button, Empty, PageHeader, StatusBadge } from '@/components/ui'
+import { Select } from '@/components/ui/select'
 import { Filters, Records, matches } from '@/features/management/records'
 import { date, useLibrary } from '@/lib/store'
 import {
@@ -28,6 +32,14 @@ const screens = {
 const statuses = Object.keys(ITEM_STATUS_LABELS_AR) as Status[]
 const publicationOrder = ['APPROVED', 'PUBLISHED', 'ARCHIVED']
 const pristine = { q: '', category: '', status: '', type: '', source: '', region: '', safety: '' }
+const filterIcons = {
+  category: FolderSimple,
+  status: ListChecks,
+  type: Books,
+  source: BookOpenText,
+  region: MapPin,
+  safety: ShieldWarning,
+}
 
 export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screens; initialStatus?: string }) {
   const { user, data } = useLibrary()
@@ -83,9 +95,11 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
   const create = mode === 'items' && writer(user)
   const [title, description] = screens[mode]
   const reset = () => setFilters(pristine)
-  function select(name: keyof typeof filters, label: string, options: string[][]) {
+  const EmptyAction = create ? Plus : mode === 'items' ? SquaresFour : Books
+  function select(name: keyof typeof filterIcons, label: string, options: string[][]) {
     return (
-      <select
+      <Select
+        icon={filterIcons[name]}
         aria-label={label}
         value={filters[name]}
         onChange={(event) => setFilters({ ...filters, [name]: event.target.value })}
@@ -96,7 +110,7 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
             {text}
           </option>
         ))}
-      </select>
+      </Select>
     )
   }
   const categories = select(
@@ -120,7 +134,7 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
       <PageHeader title={title} description={description}>
         {create && (
           <Link className="btn" href="/items/new">
-            <Plus size={18} />
+            <Plus size={18} aria-hidden />
             إضافة مادة معرفية
           </Link>
         )}
@@ -147,7 +161,7 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
             )}
           {warnings ? flags : categories}
           <Button variant="secondary" aria-expanded={more} onClick={() => setMore(!more)}>
-            <FunnelSimple size={18} />
+            <FunnelSimple size={18} aria-hidden />
             مرشحات {extra > 0 && ' (' + extra + ')'}
           </Button>
         </Filters>
@@ -185,6 +199,7 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
                 className="btn btn-secondary"
                 href={create ? '/items/new' : mode === 'items' ? '/dashboard' : '/items'}
               >
+                <EmptyAction size={18} aria-hidden />
                 {create ? 'إضافة مادة' : mode === 'items' ? 'لوحة التحكم' : 'جميع المواد'}
               </Link>
             </Empty>
@@ -222,7 +237,7 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
               cell: (item) =>
                 queue ? (
                   <span className={styles.inline}>
-                    <Books size={18} />
+                    <Books size={18} aria-hidden />
                     {item.sourceIds.length}
                   </span>
                 ) : (
@@ -235,11 +250,13 @@ export function ItemBrowser({ mode, initialStatus }: { mode: keyof typeof screen
               cell: (item) => {
                 const edit = mode === 'items' && editable(item, user) && !reviewed(item)
                 const action = edit ? 'تعديل' : queue ? 'مراجعة' : warnings ? 'المحاذير' : 'التفاصيل'
+                const ActionIcon = edit ? PencilSimple : queue ? FileMagnifyingGlass : warnings ? ShieldWarning : Eye
                 return (
                   <Link
                     className={styles.action}
                     href={'/items/' + item.id + (edit ? '/edit' : warnings ? '#safety' : '')}
                   >
+                    <ActionIcon size={17} aria-hidden />
                     {action}
                     <span className="sr-only">، {item.title}</span>
                   </Link>
@@ -260,7 +277,7 @@ function SafetySummary({ item }: { item: Item }) {
     <div className={styles.flags} data-critical={critical}>
       {item.warnings.length > 0 && (
         <span className={styles.inline}>
-          <Warning size={16} weight={critical ? 'fill' : 'regular'} />
+          <Warning size={16} weight={critical ? 'fill' : 'regular'} aria-hidden />
           {critical ? 'تحذير حرج' : 'محاذير (' + item.warnings.length + ')'}
         </span>
       )}

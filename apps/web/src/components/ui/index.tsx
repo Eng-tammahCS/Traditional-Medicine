@@ -5,6 +5,7 @@ import { Slot } from '@radix-ui/react-slot'
 import { cva } from 'class-variance-authority'
 import {
   ArrowRight,
+  ArrowClockwise,
   CaretLeft,
   CaretRight,
   CircleNotch,
@@ -137,6 +138,7 @@ export function Failure({ retry }: { retry: () => void }) {
         description={LIVE ? 'تحقق من اتصالك بالخادم ثم أعد المحاولة.' : 'تحقق من إتاحة التخزين المحلي في متصفحك ثم أعد المحاولة.'}
       >
         <Button type="button" onClick={retry}>
+          <ArrowClockwise size={19} aria-hidden />
           إعادة المحاولة
         </Button>
       </Empty>

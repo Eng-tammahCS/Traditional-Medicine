@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { ClockCounterClockwise, Database, DownloadSimple } from '@phosphor-icons/react'
+import { CaretDown, ClockCounterClockwise, Database, DownloadSimple, ListChecks, UserCircle } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Button, Empty, PageHeader } from '@/components/ui'
+import { Select } from '@/components/ui/select'
 import { AdminOnly, Confirm, Filters, Records, matches, sizeLabel } from '@/features/management/records'
 import styles from '@/features/management/management.module.css'
 import { send } from '@/lib/api'
@@ -59,22 +60,22 @@ function AuditTrail() {
         active={filtered}
         reset={reset}
       >
-        <select value={actor} onChange={(e) => setActor(e.target.value)} aria-label="منفّذ العملية">
+        <Select icon={UserCircle} value={actor} onChange={(e) => setActor(e.target.value)} aria-label="منفّذ العملية">
           <option value="">كل المستخدمين</option>
           {data.users.map((u) => (
             <option key={u.id} value={u.id}>
               {u.fullName}
             </option>
           ))}
-        </select>
-        <select value={action} onChange={(e) => setAction(e.target.value)} aria-label="العملية">
+        </Select>
+        <Select icon={ListChecks} value={action} onChange={(e) => setAction(e.target.value)} aria-label="العملية">
           <option value="">كل العمليات</option>
           {actions.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
           ))}
-        </select>
+        </Select>
       </Filters>
       <Records
         key={JSON.stringify([query, actor, action])}
@@ -92,7 +93,7 @@ function AuditTrail() {
                 <strong>{log.action}</strong>
                 {log.detail && (
                   <details className={styles.caption}>
-                    <summary>تفاصيل العملية</summary>
+                    <summary className="disclosure">تفاصيل العملية <CaretDown size={16} aria-hidden /></summary>
                     <p>{log.detail}</p>
                   </details>
                 )}
@@ -168,7 +169,7 @@ function Backups() {
           </p>
         </div>
         <Button disabled={pending} onClick={() => setConfirm(true)}>
-          {live ? <Database size={19} /> : <DownloadSimple size={19} />}
+          {live ? <Database size={19} aria-hidden /> : <DownloadSimple size={19} aria-hidden />}
           {action}
         </Button>
       </div>
@@ -224,11 +225,11 @@ export default function SettingsPage() {
         />
         <div className={styles.tabs} role="group" aria-label="أقسام إعدادات النظام">
           <button aria-pressed={tab === 'audit'} onClick={() => setTab('audit')}>
-            <ClockCounterClockwise size={19} />
+            <ClockCounterClockwise size={19} aria-hidden />
             سجل التدقيق
           </button>
           <button aria-pressed={tab === 'backups'} onClick={() => setTab('backups')}>
-            <Database size={19} />
+            <Database size={19} aria-hidden />
             النسخ الاحتياطية
           </button>
         </div>

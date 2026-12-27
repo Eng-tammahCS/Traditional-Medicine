@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Bell, Check, Checks } from '@phosphor-icons/react'
+import { Bell, BookOpen, Check, Checks, ClockCounterClockwise, EnvelopeSimple, SquaresFour } from '@phosphor-icons/react'
 import { Button, Empty, PageHeader } from '@/components/ui'
 import { visible } from '@/features/items/rules'
 import { Paged, Switches } from '@/features/overview/desk'
@@ -70,8 +70,8 @@ export default function NotificationsPage() {
         selected={filter}
         onSelect={setFilter}
         options={[
-          ['all', 'الكل (' + number(messages.length) + ')'],
-          ['unread', 'غير المقروءة (' + number(unread.length) + ')'],
+          ['all', 'الكل (' + number(messages.length) + ')', Bell],
+          ['unread', 'غير المقروءة (' + number(unread.length) + ')', EnvelopeSimple],
         ]}
       />
       <section aria-label="صندوق الإشعارات" className="panel">
@@ -82,10 +82,12 @@ export default function NotificationsPage() {
           >
             {filter === 'all' ? (
               <Link href="/dashboard" className="btn btn-secondary">
+                <SquaresFour size={18} aria-hidden />
                 العودة إلى لوحة التحكم
               </Link>
             ) : (
               <Button variant="secondary" onClick={() => setFilter('all')}>
+                <ClockCounterClockwise size={18} aria-hidden />
                 عرض الإشعارات السابقة
               </Button>
             )}
@@ -114,6 +116,7 @@ export default function NotificationsPage() {
                       {accessible.has(n.itemId) &&
                         (n.readAt ? (
                           <Link className="btn btn-secondary" href={'/items/' + n.itemId}>
+                            <BookOpen size={18} aria-hidden />
                             فتح المادة
                           </Link>
                         ) : (
@@ -123,6 +126,7 @@ export default function NotificationsPage() {
                             pending={busy === 'open-' + n.id}
                             onClick={() => read(n.id, n.itemId)}
                           >
+                            {busy !== 'open-' + n.id && <BookOpen size={18} aria-hidden />}
                             فتح المادة
                           </Button>
                         ))}

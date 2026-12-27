@@ -10,6 +10,7 @@ import './globals.css'
 import './public.css'
 import './home.css'
 import './theme.css'
+import './controls.css'
 import { Providers } from '@/components/providers'
 // Run before the body paints, including on the first load of a shared archive link.
 const initialTheme = `(function(){

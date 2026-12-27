@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowSquareOut, DownloadSimple, LockSimple, Notepad } from '@phosphor-icons/react'
+import { ArrowSquareOut, Books, DownloadSimple, LockSimple, Notepad } from '@phosphor-icons/react'
 import { DocumentarySealBadge, Empty, PageHeader, Pagination, RtlIcon, StatusBadge } from '@/components/ui'
 import { sizeLabel } from '@/features/management/records'
 import { date, useLibrary } from '@/lib/store'
@@ -17,6 +17,7 @@ export function MissingItem() {
   return (
     <Empty title="المادة غير متاحة" description="قد يكون الرابط قديمًا، أو لا تملك صلاحية عرض هذه المادة.">
       <Link href="/items" className="btn btn-secondary">
+        <Books size={18} aria-hidden />
         العودة إلى المواد
       </Link>
     </Empty>
@@ -150,13 +151,13 @@ export function ItemDetails({ itemId }: { itemId: string }) {
           <ItemDecisions key={version} item={item} />
           {item.status === 'IN_REVIEW' && user.id === item.authorId && (
             <p className={styles.inline}>
-              <LockSimple size={18} />
+              <LockSimple size={18} aria-hidden />
               التعديل متوقف أثناء المراجعة.
             </p>
           )}
           {item.status === 'APPROVED' && (
             <p className={styles.inline}>
-              <Notepad size={18} />
+              <Notepad size={18} aria-hidden />
               الاعتماد داخلي. لم تُنشر هذه المادة بعد.
             </p>
           )}

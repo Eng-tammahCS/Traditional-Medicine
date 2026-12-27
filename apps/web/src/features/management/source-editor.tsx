@@ -2,8 +2,13 @@
 
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
-import { ArrowSquareOut, DownloadSimple, Paperclip, X } from '@phosphor-icons/react'
+import {
+  ArrowSquareOut, BookOpen, Books, CalendarBlank, DownloadSimple, LinkSimple, Paperclip,
+  PencilSimple, UserCircle, X,
+} from '@phosphor-icons/react'
 import { Button, Dialog, RtlIcon, StatusBadge } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
+import { Select } from '@/components/ui/select'
 import { hasText, logChange, preparing, validAddress, visible, writer } from '@/features/items/rules'
 import { saveSource } from '@/lib/item-actions'
 import { id, readFile, useLibrary } from '@/lib/store'
@@ -102,7 +107,10 @@ export function SourceDetails({
           </section>
         )}
         {editableSource(data, user, source) ? (
-          <Button onClick={edit}>تعديل المصدر وإدارة مرفقاته</Button>
+          <Button onClick={edit}>
+            <PencilSimple size={18} aria-hidden />
+            تعديل المصدر وإدارة مرفقاته
+          </Button>
         ) : (
           writer(user) && (
             <p className="muted">
@@ -246,37 +254,49 @@ export function SourceEditor({
         >
           <label>
             عنوان المصدر
-            <input name="title" maxLength={300} required defaultValue={source?.title} />
+            <FieldIcon icon={BookOpen}>
+              <input name="title" placeholder="مثل فهرس المخطوطات العربية" maxLength={300} required defaultValue={source?.title} />
+            </FieldIcon>
           </label>
           <div className={styles.pair}>
-            <label>
-              نوع المصدر
-              <select name="type" defaultValue={source?.type ?? 'BOOK'}>
+            <div className={styles.selectField}>
+              <label htmlFor="source-kind">نوع المصدر</label>
+              <Select icon={Books} id="source-kind" name="type" defaultValue={source?.type ?? 'BOOK'}>
                 {Object.values(SourceType).map((type) => (
                   <option key={type} value={type}>
                     {SOURCE_TYPE_LABELS_AR[type]}
                   </option>
                 ))}
-              </select>
-            </label>
+              </Select>
+            </div>
             <label>
               سنة النشر أو التوثيق
-              <input
-                name="year"
-                dir="ltr"
-                inputMode="numeric"
-                maxLength={4}
-                defaultValue={source?.year ?? ''}
-              />
+              <FieldIcon icon={CalendarBlank}>
+                <input
+                  name="year"
+                  dir="ltr"
+                  placeholder="١٩٨٤"
+                  inputMode="numeric"
+                  maxLength={4}
+                  defaultValue={source?.year ?? ''}
+                />
+              </FieldIcon>
             </label>
           </div>
           <label>
             المؤلف
-            <input name="author" maxLength={200} defaultValue={source?.author} />
+            <FieldIcon icon={UserCircle}>
+              <input name="author" placeholder="اسم المؤلف أو الجهة" maxLength={200} defaultValue={source?.author} />
+            </FieldIcon>
           </label>
           <label>
             الرابط الإلكتروني
-            <input type="url" name="url" dir="ltr" maxLength={2048} defaultValue={source?.url} />
+            <FieldIcon icon={LinkSimple}>
+              <input
+                type="url" name="url" dir="ltr" placeholder="https://example.org/book"
+                maxLength={2048} defaultValue={source?.url}
+              />
+            </FieldIcon>
           </label>
           {source && <SourceFiles source={source} />}
           <div className={styles.pickRow}>

@@ -2,6 +2,10 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import {
+  Books, CheckCircle, ClipboardText, Folders, ListBullets, ListChecks, MagnifyingGlass,
+  NotePencil, PencilSimple, SquaresFour, UsersThree, X, XCircle,
+} from '@phosphor-icons/react'
 import { REVIEW_DECISION_LABELS_AR, ReviewDecision } from '@traditional-medicine/shared'
 import { Empty, PageHeader } from '@/components/ui'
 import { api } from '@/lib/api'
@@ -15,10 +19,10 @@ import { date, useLibrary } from '@/lib/store'
 import type { Status } from '@/lib/types'
 
 const sections = [
-  ['publication', 'المراجعة والنشر'],
-  ['categories', 'التصنيفات'],
-  ['search', 'عبارات البحث'],
-  ['activity', 'نشاط المستخدمين'],
+  ['publication', 'المراجعة والنشر', Books],
+  ['categories', 'التصنيفات', Folders],
+  ['search', 'عبارات البحث', MagnifyingGlass],
+  ['activity', 'نشاط المستخدمين', UsersThree],
 ] as const
 
 export default function ReportsPage() {
@@ -34,7 +38,10 @@ export default function ReportsPage() {
     default:
       return (
         <Empty title="التقارير غير متاحة لهذا الدور">
-          <Link href="/dashboard">لوحة التحكم</Link>
+          <Link href="/dashboard" className="btn btn-secondary">
+            <SquaresFour size={18} aria-hidden />
+            لوحة التحكم
+          </Link>
         </Empty>
       )
   }
@@ -74,6 +81,7 @@ function ResearchReport() {
     <div className="stack">
       <PageHeader title="ملخص موادي" description="اختر حالة لعرض المواد التي وثّقتها في تلك المرحلة.">
         <Link className="btn" href="/items/new">
+          <NotePencil size={19} aria-hidden />
           توثيق مادة
         </Link>
       </PageHeader>
@@ -85,10 +93,12 @@ function ResearchReport() {
           empty={
             status ? (
               <button className="btn btn-secondary" onClick={() => setStatus(undefined)}>
+                <ListBullets size={18} aria-hidden />
                 عرض كل موادي
               </button>
             ) : (
               <Link href="/items/new" className="btn btn-secondary">
+                <NotePencil size={18} aria-hidden />
                 ابدأ بتوثيق مادة
               </Link>
             )
@@ -96,6 +106,7 @@ function ResearchReport() {
         >
           {status && (
             <button type="button" className={s.inlineLink} onClick={() => setStatus(undefined)}>
+              <X size={17} aria-hidden />
               إلغاء التصفية
             </button>
           )}
@@ -120,6 +131,12 @@ const decisionFor: Record<Decision, ReviewDecision> = {
   REJECTED: ReviewDecision.REJECT,
 }
 
+const decisionIcons = {
+  [ReviewDecision.APPROVE]: CheckCircle,
+  [ReviewDecision.REQUEST_REVISION]: PencilSimple,
+  [ReviewDecision.REJECT]: XCircle,
+}
+
 function ReviewReport() {
   const { data, user } = useLibrary()
   const [selected, setSelected] = useState<'all' | ReviewDecision>('all')
@@ -136,9 +153,9 @@ function ReviewReport() {
     ? result.find((row) => row.decision === key)?._count ?? 0
     : rows.filter((r) => r.decision === key).length
   const choices = [
-    ['all', 'الكل (' + number(total) + ')'],
+    ['all', 'الكل (' + number(total) + ')', ListChecks],
     ...Object.values(ReviewDecision).map(
-      (key) => [key, REVIEW_DECISION_LABELS_AR[key] + ' (' + number(count(key)) + ')'] as const,
+      (key) => [key, REVIEW_DECISION_LABELS_AR[key] + ' (' + number(count(key)) + ')', decisionIcons[key]] as const,
     ),
   ] as const
   const filtered = history.rows ?? rows.filter((r) => selected === 'all' || r.decision === selected)
@@ -150,6 +167,7 @@ function ReviewReport() {
     <div className="stack">
       <PageHeader title="ملخص قراراتي" description="قد تظهر المادة أكثر من مرة إذا عادت إلى المراجعة.">
         <Link className="btn" href="/review-queue">
+          <ClipboardText size={19} aria-hidden />
           طابور المراجعة
         </Link>
       </PageHeader>
@@ -182,10 +200,12 @@ function ReviewReport() {
           <Empty title="لا توجد قرارات في هذه القائمة">
             {total ? (
               <button className="btn btn-secondary" onClick={() => select('all')}>
+                <ListChecks size={18} aria-hidden />
                 عرض كل القرارات
               </button>
             ) : (
               <Link className="btn btn-secondary" href="/review-queue">
+                <ClipboardText size={18} aria-hidden />
                 الانتقال إلى المراجعة
               </Link>
             )}

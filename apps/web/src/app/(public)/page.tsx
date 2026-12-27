@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import Image from 'next/image'
+import { HeroGallery } from '@/components/hero-gallery'
 import { ArchiveSearch, CatalogueError, Recent, SubjectIndex } from '@/components/catalogue'
 import { Forward } from '@/components/ui'
 import { LIVE } from '@/lib/mode'
@@ -37,16 +37,7 @@ export default async function Home() {
               </div>
             )}
           </div>
-          <div className="hero-art">
-            <Image
-              src="/rose-folio.webp"
-              alt="مجسّم لوردة دمشقية وغصن زيتون ينبثقان من صفحات كتاب نباتي مفتوح بجوار مهراس نحاسي"
-              width={1536}
-              height={1024}
-              sizes="(max-width: 430px) 70vw, (max-width: 820px) 350px, (max-width: 1370px) 43vw, 570px"
-              preload
-            />
-          </div>
+          <HeroGallery />
         </div>
       </section>
       <div className="container-page">

@@ -2,7 +2,10 @@
 
 import Link from 'next/link'
 import { useState, type ComponentProps } from 'react'
-import { ArrowRight } from '@phosphor-icons/react'
+import {
+  ArrowRight, ChartBar, ClockCounterClockwise, Folders, ListBullets, MagnifyingGlass,
+  Notebook, UsersThree,
+} from '@phosphor-icons/react'
 import { Empty, RtlIcon, StatusBadge, type Pagination } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useLibrary } from '@/lib/store'
@@ -44,6 +47,7 @@ export function PublicationReport() {
       <div className={s.heading}>
         <h2>المواد حسب مرحلة المراجعة والنشر</h2>
         <Link className={s.inlineLink} href="/items">
+          <Notebook size={18} aria-hidden />
           سجل المواد ({number(data.items.length)})
         </Link>
       </div>
@@ -147,8 +151,8 @@ export function CategoryReport() {
           selected={order}
           onSelect={setOrder}
           options={[
-            ['all', 'الكل أبجديًا'],
-            ['top', 'العشرة الأكثر استخدامًا'],
+            ['all', 'الكل أبجديًا', ListBullets],
+            ['top', 'العشرة الأكثر استخدامًا', ChartBar],
           ]}
         />
       </div>
@@ -158,6 +162,7 @@ export function CategoryReport() {
       ) : (
         <Empty title={order === 'top' ? 'لم تُربط مواد بالتصنيفات بعد' : 'لا توجد تصنيفات لعرضها'}>
           <Link href="/categories" className="btn btn-secondary">
+            <Folders size={18} aria-hidden />
             دليل التصنيفات
           </Link>
         </Empty>
@@ -184,6 +189,7 @@ export function SearchReport() {
       ) : (
         <Empty title="لم تُسجّل عبارات بحث بعد">
           <Link href="/archive" className="btn btn-secondary">
+            <MagnifyingGlass size={18} aria-hidden />
             البحث في الأرشيف
           </Link>
         </Empty>
@@ -210,6 +216,7 @@ export function ActivityReport() {
           نشاط المستخدمين والمراجعين <span>({number(report.pagination?.total ?? rows.length)})</span>
         </h2>
         <Link href="/settings" className={s.inlineLink}>
+          <ClockCounterClockwise size={18} aria-hidden />
           سجل التدقيق
         </Link>
       </div>
@@ -246,7 +253,10 @@ export function ActivityReport() {
         </Paged>
       ) : (
         <Empty title="لا توجد حسابات">
-          <Link href="/users">إدارة الحسابات</Link>
+          <Link href="/users" className="btn btn-secondary">
+            <UsersThree size={18} aria-hidden />
+            إدارة الحسابات
+          </Link>
         </Empty>
       )}
     </section>

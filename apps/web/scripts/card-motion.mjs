@@ -107,6 +107,8 @@ try {
     await checkSize(width)
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  // The browser delivers the preference change outside the simulated timer.
+  await active.waitFor({ state: 'detached', timeout: 3000 })
   await advance()
   assert.equal(await position(), -1, 'Reduced motion disables automatic highlights')
   await page.emulateMedia({ reducedMotion: 'no-preference' })

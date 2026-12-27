@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeSlash, FloppyDisk, Key } from '@phosphor-icons/react'
+import { Envelope, Eye, EyeSlash, FloppyDisk, Key, LockKey, ShieldCheck, UserCircle } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { identityProblem } from '@/lib/account'
 import { ApiError, send } from '@/lib/api'
 import { dirtyFields } from '@/features/management/dirty-fields'
 import { Button, PageHeader } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
 import s from '@/features/overview/overview.module.css'
 import { checkPassword, date, setPassword, useLibrary } from '@/lib/store'
 import { ROLE_LABELS_AR } from '@/lib/types'
@@ -172,24 +173,30 @@ export default function ProfilePage() {
           >
             <div className={s.field}>
               <label htmlFor="fullName">الاسم الكامل</label>
-              <input
-                {...attrs('fullName')}
-                autoComplete="name"
-                maxLength={120}
-                defaultValue={user.fullName}
-              />
+              <FieldIcon icon={UserCircle}>
+                <input
+                  {...attrs('fullName')}
+                  autoComplete="name"
+                  placeholder="اسمك كما سيظهر في السجل"
+                  maxLength={120}
+                  defaultValue={user.fullName}
+                />
+              </FieldIcon>
               {hint('fullName')}
             </div>
             <div className={s.field}>
               <label htmlFor="email">البريد الإلكتروني</label>
-              <input
-                {...attrs('email')}
-                type="email"
-                dir="ltr"
-                autoComplete="email"
-                maxLength={254}
-                defaultValue={user.email}
-              />
+              <FieldIcon icon={Envelope}>
+                <input
+                  {...attrs('email')}
+                  type="email"
+                  dir="ltr"
+                  placeholder="name@example.org"
+                  autoComplete="email"
+                  maxLength={254}
+                  defaultValue={user.email}
+                />
+              </FieldIcon>
               {hint('email')}
             </div>
             <div className="actions">
@@ -208,19 +215,22 @@ export default function ProfilePage() {
           <form className="stack" noValidate aria-label="تغيير كلمة المرور" onSubmit={password}>
             {(
               [
-                ['currentPassword', 'كلمة المرور الحالية'],
-                ['newPassword', 'كلمة المرور الجديدة'],
-                ['confirmation', 'تأكيد كلمة المرور الجديدة'],
+                ['currentPassword', 'كلمة المرور الحالية', 'أدخل كلمة مرورك الحالية', LockKey],
+                ['newPassword', 'كلمة المرور الجديدة', '٨ أحرف على الأقل', Key],
+                ['confirmation', 'تأكيد كلمة المرور الجديدة', 'أعد كتابة الكلمة الجديدة', ShieldCheck],
               ] as const
-            ).map(([field, label]) => (
+            ).map(([field, label, placeholder, icon]) => (
               <div className={s.field} key={field}>
                 <label htmlFor={field}>{label}</label>
-                <input
-                  {...attrs(field)}
-                  type={reveal ? 'text' : 'password'}
-                  dir="ltr"
-                  autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
-                />
+                <FieldIcon icon={icon}>
+                  <input
+                    {...attrs(field)}
+                    type={reveal ? 'text' : 'password'}
+                    dir="ltr"
+                    placeholder={placeholder}
+                    autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
+                  />
+                </FieldIcon>
                 {field === 'newPassword' && (
                   <span className={s.help} id="requirements">
                     ٨ أحرف على الأقل و٧٢ بايت بحد أقصى.

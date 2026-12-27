@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Archive, Check, PencilSimple, SealCheck } from '@phosphor-icons/react'
+import {
+  Archive, ClipboardText, FileMagnifyingGlass, GlobeSimple, NotePencil, PencilSimple, SealCheck, X, XCircle,
+} from '@phosphor-icons/react'
 import { Button, Dialog, DocumentarySealBadge, WarningCallout } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
 import { saveDecision } from '@/lib/item-actions'
 import { useLibrary } from '@/lib/store'
 import type { Item, Status } from '@/lib/types'
@@ -21,6 +24,21 @@ import {
 import styles from './items.module.css'
 
 type Decision = Exclude<Status, 'DRAFT'>
+const decisionIcons = {
+  APPROVED: SealCheck,
+  NEEDS_REVISION: NotePencil,
+  REJECTED: XCircle,
+  IN_REVIEW: FileMagnifyingGlass,
+  PUBLISHED: GlobeSimple,
+  ARCHIVED: Archive,
+}
+const prompts: Partial<Record<Decision, string>> = {
+  APPROVED: 'دوّن ما تحقّقت منه في النص والمصادر.',
+  NEEDS_REVISION: 'حدّد الفقرة المطلوب تعديلها وما ينقصها من توثيق.',
+  REJECTED: 'وضّح سبب رفض المادة ليطّلع عليه الموثّق.',
+  IN_REVIEW: 'اذكر ما تغيّر ولماذا تستدعي المادة مراجعة جديدة.',
+  ARCHIVED: 'وضّح سبب سحب المادة من الأرشيف العام.',
+}
 const captions = {
   APPROVED: [
     'اعتماد علمي',
@@ -66,6 +84,7 @@ export function ReasonConfirmDialog({
   const rule = transitionRule(item, user, to)
   const required = rule?.requiresNotesOrReason
   const [title, description] = decision(item, to, editing)
+  const DecisionIcon = decisionIcons[to]
   const labels: Record<Decision, string> = {
     NEEDS_REVISION: 'ملاحظات التعديل',
     REJECTED: 'سبب الرفض',
@@ -96,18 +115,21 @@ export function ReasonConfirmDialog({
         <p>{description}</p>
         {to === 'PUBLISHED' && <DocumentarySealBadge />}
         {(required || to === 'APPROVED') && (
-          <div>
+          <div className={styles.reason}>
             <label htmlFor="decision-reason">{labels[to]}</label>
-            <textarea
-              id="decision-reason"
-              disabled={waiting}
-              rows={4}
-              maxLength={limit}
-              required={required}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              aria-describedby="decision-count"
-            />
+            <FieldIcon icon={ClipboardText} multiline>
+              <textarea
+                id="decision-reason"
+                disabled={waiting}
+                rows={4}
+                maxLength={limit}
+                required={required}
+                placeholder={prompts[to]}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                aria-describedby="decision-count"
+              />
+            </FieldIcon>
             <small id="decision-count" className="muted">
               {note.length} من {limit} حرف
             </small>
@@ -120,9 +142,11 @@ export function ReasonConfirmDialog({
             pending={waiting}
             disabled={!rule || (required && !hasText(note))}
           >
+            {!waiting && <DecisionIcon size={18} aria-hidden />}
             {title}
           </Button>
           <Button type="button" variant="secondary" disabled={waiting} onClick={close}>
+            <X size={18} aria-hidden />
             إلغاء
           </Button>
         </div>
@@ -171,13 +195,14 @@ export function ItemDecisions({ item }: { item: Item }) {
       <div className="actions">
         {canEdit && (
           <Link href={'/items/' + item.id + '/edit'} className="btn btn-secondary">
-            <PencilSimple size={18} />
+            <PencilSimple size={18} aria-hidden />
             تعديل المادة
           </Link>
         )}
         {targets.map((to) => {
           const danger = to === 'ARCHIVED' || to === 'REJECTED'
           const main = to === 'APPROVED' || to === 'PUBLISHED' || preparing(item)
+          const DecisionIcon = decisionIcons[to]
           return (
             <Button
               key={to}
@@ -188,13 +213,7 @@ export function ItemDecisions({ item }: { item: Item }) {
               }
               onClick={() => setTarget(to)}
             >
-              {to === 'ARCHIVED' ? (
-                <Archive size={18} />
-              ) : to === 'APPROVED' ? (
-                <SealCheck size={18} />
-              ) : to === 'PUBLISHED' ? (
-                <Check size={18} />
-              ) : null}
+              <DecisionIcon size={18} aria-hidden />
               {decision(item, to)[0]}
             </Button>
           )

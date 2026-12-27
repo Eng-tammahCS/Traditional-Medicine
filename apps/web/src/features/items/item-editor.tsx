@@ -3,8 +3,13 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle, Circle, FloppyDisk, Plus, X } from '@phosphor-icons/react'
-import { Button, Empty, PageHeader, WarningCallout } from '@/components/ui'
+import {
+  BookOpenText, Books, CheckCircle, Circle, FileText, FloppyDisk, FolderSimple,
+  Hash, LinkBreak, MapPin, Paperclip, PaperPlaneTilt, Plus, TextT, TreeStructure, X,
+} from '@phosphor-icons/react'
+import { Button, Empty, PageHeader, RtlIcon, WarningCallout } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
+import { Select } from '@/components/ui/select'
 import { readableSource, SourceEditor } from '@/features/management/source-editor'
 import { saveItem } from '@/lib/item-actions'
 import { id, readFile, useLibrary } from '@/lib/store'
@@ -58,6 +63,7 @@ export function ItemEditor({ itemId }: { itemId?: string }) {
     return (
       <Empty title="التعديل غير متاح" description="تحقق من حالة المادة ودورك في مسار التوثيق.">
         <Link className="btn btn-secondary" href={item ? '/items/' + item.id : '/items'}>
+          <Books size={18} aria-hidden />
           العودة إلى المواد
         </Link>
       </Empty>
@@ -254,20 +260,24 @@ function Editor({ initial: opened }: { initial: Item }) {
             <h2>بيانات المادة</h2>
             <label>
               عنوان المادة
-              <input
-                id="item-title"
-                value={item.title}
-                onChange={(e) => change({ title: e.target.value })}
-                maxLength={300}
-                placeholder="عنوان يصف الموضوع بدقّة"
-                required
-              />
+              <FieldIcon icon={TextT}>
+                <input
+                  id="item-title"
+                  value={item.title}
+                  onChange={(e) => change({ title: e.target.value })}
+                  maxLength={300}
+                  placeholder="مثل الورد الدمشقي في كتب النبات"
+                  required
+                />
+              </FieldIcon>
             </label>
             <div className={styles.pair}>
               <label>
                 التصنيف الرئيسي
-                <select
+                <Select
+                  icon={FolderSimple}
                   id="main-category"
+                  aria-label="التصنيف الرئيسي"
                   value={item.primaryCategoryId}
                   onChange={(e) => change({ primaryCategoryId: e.target.value, subcategoryId: '' })}
                 >
@@ -277,12 +287,14 @@ function Editor({ initial: opened }: { initial: Item }) {
                       {c.nameAr}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 التصنيف الفرعي
-                <select
+                <Select
+                  icon={TreeStructure}
                   id="sub-category"
+                  aria-label="التصنيف الفرعي"
                   disabled={!secondary.length && !item.subcategoryId}
                   value={item.subcategoryId}
                   onChange={(e) => change({ subcategoryId: e.target.value })}
@@ -300,39 +312,46 @@ function Editor({ initial: opened }: { initial: Item }) {
                       {c.nameAr}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
             <label>
               الوصف المعرفي
-              <textarea
-                id="description"
-                rows={7}
-                maxLength={50000}
-                value={item.description}
-                onChange={(e) => change({ description: e.target.value })}
-                placeholder="اشرح كيف ورد الموضوع في المصادر وسياقه التاريخي."
-              />
+              <FieldIcon icon={FileText} multiline>
+                <textarea
+                  id="description"
+                  rows={7}
+                  maxLength={50000}
+                  value={item.description}
+                  onChange={(e) => change({ description: e.target.value })}
+                  placeholder="اشرح كيف ورد الموضوع في المصادر وسياقه التاريخي."
+                />
+              </FieldIcon>
             </label>
             <div className={styles.pair}>
               <label>
                 المنطقة أو السياق التراثي
-                <input
-                  maxLength={200}
-                  value={item.region}
-                  onChange={(e) => change({ region: e.target.value })}
-                />
+                <FieldIcon icon={MapPin}>
+                  <input
+                    maxLength={200}
+                    value={item.region}
+                    placeholder="مثل بلاد الشام"
+                    onChange={(e) => change({ region: e.target.value })}
+                  />
+                </FieldIcon>
               </label>
               <label>
                 الكلمات المفتاحية
-                <input
-                  value={keywords}
-                  onChange={(e) => {
-                    setKeywords(e.target.value)
-                    setError('')
-                  }}
-                  placeholder="افصل بين الكلمات بفاصلة"
-                />
+                <FieldIcon icon={Hash}>
+                  <input
+                    value={keywords}
+                    onChange={(e) => {
+                      setKeywords(e.target.value)
+                      setError('')
+                    }}
+                    placeholder="مثل الورد، العطارة"
+                  />
+                </FieldIcon>
               </label>
             </div>
           </section>
@@ -340,11 +359,12 @@ function Editor({ initial: opened }: { initial: Item }) {
             <div className={styles.row}>
               <h2>المصادر ({linked.length})</h2>
               <Button type="button" variant="secondary" onClick={() => setDialog('source')}>
-                <Plus size={18} />
+                <Plus size={18} aria-hidden />
                 مصدر جديد
               </Button>
             </div>
-            <select
+            <Select
+              icon={BookOpenText}
               id="sources"
               aria-label="ربط مصدر من المكتبة"
               value=""
@@ -358,7 +378,7 @@ function Editor({ initial: opened }: { initial: Item }) {
                     {s.title} · {SOURCE_TYPE_LABELS_AR[s.type]}
                   </option>
                 ))}
-            </select>
+            </Select>
             {linked.map((source) => (
               <div className={styles.row} key={source.id}>
                 <div>
@@ -375,7 +395,7 @@ function Editor({ initial: opened }: { initial: Item }) {
                   aria-label={'إلغاء ربط ' + source.title}
                   onClick={() => change({ sourceIds: item.sourceIds.filter((value) => value !== source.id) })}
                 >
-                  <X size={16} />
+                  <LinkBreak size={18} aria-hidden />
                   إلغاء الربط
                 </Button>
               </div>
@@ -384,8 +404,9 @@ function Editor({ initial: opened }: { initial: Item }) {
           <section className={styles.block}>
             <h2>مرفقات المادة</h2>
             <FileLinks files={item.attachments} />
-            <label>
-              صور أو ملفات توثيقية
+            <label className="attachment-picker">
+              <Paperclip size={21} aria-hidden />
+              {files.length ? 'تغيير الملفات المختارة' : 'اختيار صور أو ملفات توثيقية'}
               <input
                 disabled={live && approved}
                 type="file"
@@ -398,6 +419,11 @@ function Editor({ initial: opened }: { initial: Item }) {
                 }}
               />
             </label>
+            {files.length > 0 && (
+              <ul aria-label="المرفقات المختارة" aria-live="polite">
+                {files.map((file, index) => <li key={index}><bdi>{file.name}</bdi></li>)}
+              </ul>
+            )}
             <small className="muted">
               {live && approved
                 ? 'يمكن إضافة المرفقات إلى المسودة أو عند طلب التعديل.'
@@ -417,7 +443,7 @@ function Editor({ initial: opened }: { initial: Item }) {
                 <small className="muted">يمكن إضافة محاذير جديدة بعد الإعادة للمراجعة.</small>
               ) : (
                 <Button type="button" variant="secondary" onClick={() => setDialog('warning')}>
-                  <Plus size={18} />
+                  <Plus size={18} aria-hidden />
                   إضافة محذور
                 </Button>
               )}
@@ -439,7 +465,7 @@ function Editor({ initial: opened }: { initial: Item }) {
             {progress.map((entry) => (
               <li key={entry.field}>
                 <a href={'#' + entry.field} data-complete={entry.ready}>
-                  {entry.ready ? <CheckCircle weight="fill" size={19} /> : <Circle size={19} />}
+                  {entry.ready ? <CheckCircle weight="fill" size={19} aria-hidden /> : <Circle size={19} aria-hidden />}
                   {entry.label}
                   <span className="sr-only">{entry.ready ? 'مكتمل' : 'مطلوب'}</span>
                 </a>
@@ -458,6 +484,7 @@ function Editor({ initial: opened }: { initial: Item }) {
               disabled={writing || pending || stale}
               onClick={() => save(true)}
             >
+              {operation !== 'submit' && <RtlIcon icon={PaperPlaneTilt} size={18} />}
               {item.status === 'NEEDS_REVISION' ? 'إعادة الإرسال للمراجعة' : 'إرسال للمراجعة'}
             </Button>
           )}
@@ -467,7 +494,7 @@ function Editor({ initial: opened }: { initial: Item }) {
             pending={operation === 'save'}
             disabled={writing || pending || stale}
           >
-            <FloppyDisk size={18} />
+            {operation !== 'save' && <FloppyDisk size={18} aria-hidden />}
             {approved
               ? 'حفظ وإعادة للمراجعة'
               : existing && item.status !== 'DRAFT'
@@ -478,6 +505,7 @@ function Editor({ initial: opened }: { initial: Item }) {
             <span aria-disabled="true" className="muted">إلغاء</span>
           ) : (
             <Link className={styles.action} href={cancel}>
+              <X size={17} aria-hidden />
               إلغاء
             </Link>
           )}

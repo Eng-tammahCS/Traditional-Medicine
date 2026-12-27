@@ -1,8 +1,12 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { PencilSimple, Plus } from '@phosphor-icons/react'
+import {
+  CheckCircle, Folder, LinkSimple, PauseCircle, PencilSimple, Plus, TextAlignRight, TreeStructure,
+} from '@phosphor-icons/react'
 import { Button, Dialog, Empty, PageHeader } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
+import { Select } from '@/components/ui/select'
 import { hasText, visible } from '@/features/items/rules'
 import {
   ActiveFilter,
@@ -105,27 +109,48 @@ function CategoryEditor({ category, close }: { category?: Category; close: () =>
       <form className="stack" onSubmit={save} noValidate onChange={() => setError('')}>
         <label>
           اسم التصنيف
-          <input name="nameAr" defaultValue={category?.nameAr} maxLength={150} required />
+          <FieldIcon icon={Folder}>
+            <input
+              name="nameAr" placeholder="مثل فهارس المخطوطات" defaultValue={category?.nameAr}
+              maxLength={150} required
+            />
+          </FieldIcon>
         </label>
-        <label>
-          التصنيف الأب
-          <select name="parentId" disabled={fixedParent} defaultValue={category?.parentId ?? ''}>
+        <div className={styles.selectField}>
+          <label htmlFor="category-parent">التصنيف الأب</label>
+          <Select
+            icon={TreeStructure}
+            id="category-parent"
+            name="parentId"
+            disabled={fixedParent}
+            defaultValue={category?.parentId ?? ''}
+          >
             <option value="">تصنيف رئيسي</option>
             {parents.map((parent) => (
               <option key={parent.id} value={parent.id}>
                 {parent.nameAr}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </div>
         {fixedParent && <p className="muted">يرتبط التصنيف بمواد أو فروع أخرى، لذا لا يمكن نقله.</p>}
         <label>
           الوصف
-          <textarea name="description" rows={3} maxLength={2000} defaultValue={category?.description} />
+          <FieldIcon icon={TextAlignRight} multiline>
+            <textarea
+              name="description" rows={3} maxLength={2000} defaultValue={category?.description}
+              placeholder="ما المواد التي يضمّها هذا التصنيف؟"
+            />
+          </FieldIcon>
         </label>
         <label>
           معرّف الرابط
-          <input name="slug" dir="ltr" maxLength={150} defaultValue={category?.slug} autoCapitalize="none" />
+          <FieldIcon icon={LinkSimple}>
+            <input
+              name="slug" dir="ltr" maxLength={150} defaultValue={category?.slug}
+              placeholder="manuscript-index" autoCapitalize="none" spellCheck={false}
+            />
+          </FieldIcon>
           <span className="muted">يُنشأ تلقائيًا إذا تركته فارغًا.</span>
         </label>
         <FormActions label={category ? 'حفظ التعديلات' : 'إضافة التصنيف'} onClose={close} error={error} />
@@ -181,7 +206,7 @@ export default function CategoriesPage() {
 
   const add = (
     <Button onClick={() => setEditing('new')}>
-      <Plus size={18} />
+      <Plus size={18} aria-hidden />
       إضافة تصنيف
     </Button>
   )
@@ -198,7 +223,7 @@ export default function CategoriesPage() {
           active={filtered}
           reset={reset}
         >
-          <select aria-label="مستوى التصنيف" value={group} onChange={(e) => setGroup(e.target.value)}>
+          <Select icon={TreeStructure} aria-label="مستوى التصنيف" value={group} onChange={(e) => setGroup(e.target.value)}>
             <option value="">كل التصنيفات</option>
             <option value="root">التصنيفات الرئيسية</option>
             <optgroup label="الفروع حسب التصنيف">
@@ -208,7 +233,7 @@ export default function CategoriesPage() {
                 </option>
               ))}
             </optgroup>
-          </select>
+          </Select>
           <ActiveFilter value={state} onChange={setState} />
         </Filters>
         <Records
@@ -241,7 +266,7 @@ export default function CategoriesPage() {
                           aria-label={'تعديل ' + c.nameAr}
                           onClick={() => setEditing(c)}
                         >
-                          <PencilSimple size={18} />
+                          <PencilSimple size={18} aria-hidden />
                           تعديل
                         </Button>
                         <Button
@@ -249,6 +274,7 @@ export default function CategoriesPage() {
                           aria-label={(c.isActive ? 'تعطيل ' : 'تفعيل ') + c.nameAr}
                           onClick={() => setChanging(c)}
                         >
+                          {c.isActive ? <PauseCircle size={18} aria-hidden /> : <CheckCircle size={18} aria-hidden />}
                           {c.isActive ? 'تعطيل' : 'تفعيل'}
                         </Button>
                       </div>

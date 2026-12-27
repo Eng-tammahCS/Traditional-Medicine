@@ -73,6 +73,10 @@
   border: 1px solid var(--border);
 }
 .mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 8px 6px;
   border-radius: 6px;
   min-block-size: 44px;
@@ -81,6 +85,11 @@
 .mode-switch button[aria-pressed='true'] {
   color: var(--on-primary, var(--card));
   background: var(--primary);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.mode-switch button[aria-pressed='false']:hover {
+  background: var(--card);
+  color: var(--primary);
 }
 .signin-hint,
 .login-error {
@@ -101,15 +110,23 @@
   text-align: start;
   inline-size: 100%;
   color: var(--primary);
+  transition: background-color 160ms, box-shadow 160ms;
+}
+.role-list button:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+.role-list button:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
 }
 .role-list button + button {
   border-block-start: 1px solid var(--border);
 }
-.role-list button:hover {
-  background: #eaf1e8;
-}
-html[data-theme='dark'] .role-list button:hover {
-  background: var(--background-muted);
+.role-list button:is(:hover, :focus-visible):not(:disabled) {
+  position: relative;
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+  box-shadow: 0 3px 9px #0a231d12;
 }
 .role-list button span {
   display: grid;
@@ -124,11 +141,24 @@ html[data-theme='dark'] .role-list button:hover {
 }
 .password-input .icon-button {
   position: absolute;
-  inset-inline-start: 0;
-  inset-block-end: 0;
+  inset-inline-end: 1px;
+  inset-block-end: 1px;
+  inline-size: 43px;
+  min-inline-size: 43px;
+  min-block-size: 43px;
+  background: transparent;
 }
-.password-input input {
-  padding-inline-end: 48px;
+.password-input .icon-button:focus-visible {
+  outline-offset: -4px;
+}
+.password-input .icon-button:hover {
+  background-color: var(--background-muted);
+}
+.password-input .field-icon input[dir='ltr'] {
+  padding-inline-start: 48px;
+}
+.password-input input::placeholder {
+  text-align: end;
 }
 @media (max-width: 560px) {
   .role-list button {
@@ -145,6 +175,10 @@ html[data-theme='dark'] .role-list button:hover {
   }
 }
 @media (max-width: 375px) {
+  .mode-switch button {
+    font-size: 0.87rem;
+    gap: 5px;
+  }
   .signin > header {
     gap: 5px;
   }

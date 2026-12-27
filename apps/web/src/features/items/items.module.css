@@ -4,10 +4,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 0.9rem;
 }
-.extra select,
+.extra > *,
 .pair > * {
   min-inline-size: 0;
-  text-overflow: ellipsis;
 }
 .record {
   display: grid;
@@ -49,14 +48,24 @@
 .file svg {
   flex-shrink: 0;
 }
-.record a:hover,
-.action:hover,
-.file:hover {
+.record a:is(:hover, :focus-visible),
+.file:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
 .action {
   min-block-size: 2.55rem;
   justify-content: center;
+  padding-inline: 0.55rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--control-relief);
+  transition: background-color 160ms, box-shadow 160ms;
+}
+.action:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  box-shadow: var(--control-inset);
+  text-decoration: none;
 }
 .action,
 .flags,
@@ -100,8 +109,19 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .block,
-.block :is(input, select, textarea) {
+.block :is(input, [role='combobox'], textarea) {
   scroll-margin-block-start: 6rem;
+}
+.reason {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+.reason small {
+  justify-self: end;
+}
+.completeness {
+  white-space: normal;
 }
 .sheet > * + .block {
   border-block-start: 1px solid var(--border);
@@ -114,6 +134,10 @@
   justify-content: space-between;
   gap: 0.6rem;
   flex-wrap: wrap;
+}
+.row > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .block h2,
 .save h2 {
@@ -181,7 +205,8 @@
   color: #8a4600;
   background: #fff8eb;
   padding: 1rem;
-  border-inline-start: 4px solid #d97706;
+  border: 1px solid #d99e55;
+  border-radius: 0.55rem;
 }
 .warning[data-critical='true'] {
   color: var(--danger);
@@ -221,14 +246,17 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  padding-block: 0.4rem;
+  min-block-size: 2.6rem;
+  padding-inline: 0.4rem;
+  border-radius: 0.4rem;
   color: var(--foreground-muted);
 }
 .save li a[data-complete='true'] {
   color: var(--primary);
 }
-.save li a:hover {
-  text-decoration: underline;
+.save li a:is(:hover, :focus-visible) {
+  background: var(--background-muted);
+  text-decoration: none;
 }
 .block .check {
   display: flex;
@@ -258,6 +286,11 @@
   }
 }
 @media (width < 40rem) {
+  .save :global(.btn),
+  .block :global(.btn) {
+    white-space: normal;
+    padding-inline: 0.75rem;
+  }
   .sheet > * + .block {
     margin-block-start: 1.2rem;
     padding-block-start: 1.2rem;

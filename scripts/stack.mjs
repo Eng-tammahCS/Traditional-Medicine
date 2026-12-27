@@ -90,7 +90,9 @@ try {
   if (verifyDemo) {
     run('web', ['scripts/verify-stage2.mjs'], { ...webEnv, PREVIEW_PORT: webPort })
     run('web', ['scripts/card-motion.mjs'], { ...webEnv, PREVIEW_PORT: webPort })
+    run('web', ['scripts/hero-motion.mjs'], { ...webEnv, PREVIEW_PORT: webPort })
     run('web', ['scripts/theme.mjs'], { ...webEnv, PREVIEW_PORT: webPort })
+    run('web', ['scripts/navigation.mjs'], { ...webEnv, PREVIEW_PORT: webPort })
   } else if (test) {
     run('web', ['scripts/e2e.mjs'], { ...webEnv, E2E_PASSWORD: cluster.seed, E2E_ORIGIN: origin })
   } else {

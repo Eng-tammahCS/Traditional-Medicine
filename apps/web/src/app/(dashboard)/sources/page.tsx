@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Paperclip, PencilSimple, Plus } from '@phosphor-icons/react'
+import { BookOpenText, Books, Eye, Paperclip, PencilSimple, Plus } from '@phosphor-icons/react'
 import { Button, Empty, PageHeader } from '@/components/ui'
+import { Select } from '@/components/ui/select'
 import { writer } from '@/features/items/rules'
 import { Filters, matches, Records } from '@/features/management/records'
 import {
@@ -38,7 +39,7 @@ export default function SourcesPage() {
   )
   const add = writer(user) && (
     <Button onClick={() => setEditing('new')}>
-      <Plus size={18} />
+      <Plus size={18} aria-hidden />
       إضافة مصدر
     </Button>
   )
@@ -55,19 +56,19 @@ export default function SourcesPage() {
           active={filtered}
           reset={reset}
         >
-          <select aria-label="نوع المصدر" value={type} onChange={(e) => setType(e.target.value)}>
+          <Select icon={Books} aria-label="نوع المصدر" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">كل أنواع المصادر</option>
             {Object.values(SourceType).map((kind) => (
               <option key={kind} value={kind}>
                 {SOURCE_TYPE_LABELS_AR[kind]}
               </option>
             ))}
-          </select>
-          <select aria-label="المرفقات" value={files} onChange={(e) => setFiles(e.target.value)}>
+          </Select>
+          <Select icon={Paperclip} aria-label="المرفقات" value={files} onChange={(e) => setFiles(e.target.value)}>
             <option value="">كل المراجع</option>
             <option value="yes">بمرفقات</option>
             <option value="no">دون مرفقات</option>
-          </select>
+          </Select>
         </Filters>
         <Records
           key={JSON.stringify([query, type, files])}
@@ -90,7 +91,7 @@ export default function SourcesPage() {
               cell: (s) => (
                 <>
                   <button className={styles.link} onClick={() => setSelected(s.id)}>
-                    {s.title}
+                    <BookOpenText size={19} aria-hidden /> {s.title}
                   </button>
                   <p className={styles.caption}>{s.author || 'المؤلف غير محدّد'}</p>
                 </>
@@ -122,6 +123,7 @@ export default function SourcesPage() {
               cell: (s) => (
                 <div className={styles.rowActions}>
                   <Button variant="secondary" onClick={() => setSelected(s.id)} aria-label={'عرض ' + s.title}>
+                    <Eye size={18} aria-hidden />
                     عرض
                   </Button>
                   {editableSource(data, user, s) && (

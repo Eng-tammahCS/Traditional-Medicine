@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ArrowRight, Books, ClipboardText, NotePencil, ShieldCheck, UsersThree } from '@phosphor-icons/react'
+import {
+  ArrowRight, Bell, Books, ChartBar, ClipboardText, ListBullets, NotePencil, ShieldCheck, UsersThree,
+} from '@phosphor-icons/react'
 import { PageHeader, RtlIcon } from '@/components/ui'
 import { visible } from '@/features/items/rules'
 import { ItemLedger, StatusSummary } from '@/features/overview/desk'
@@ -96,10 +98,12 @@ function Dashboard() {
           empty={
             status && !review ? (
               <button type="button" className="btn btn-secondary" onClick={() => setStatus(undefined)}>
+                <ListBullets size={18} aria-hidden />
                 عرض كل المواد
               </button>
             ) : (
               <Link className="btn btn-secondary" href={role === 'RESEARCHER' ? '/items/new' : '/items'}>
+                {role === 'RESEARCHER' ? <NotePencil size={18} aria-hidden /> : <Books size={18} aria-hidden />}
                 {role === 'RESEARCHER' ? 'توثيق مادة جديدة' : 'تصفّح المواد'}
               </Link>
             )
@@ -117,6 +121,7 @@ function Dashboard() {
                 إشعارات لم تُقرأ <span>({number(notices.length)})</span>
               </h2>
               <Link href="/notifications" className={s.inlineLink}>
+                <Bell size={17} aria-hidden />
                 عرض الكل
               </Link>
             </div>
@@ -137,6 +142,7 @@ function Dashboard() {
           </section>
           {role === 'SCIENTIFIC_REVIEWER' && (
             <Link className="btn btn-secondary" href="/reports">
+              <ChartBar size={18} aria-hidden />
               ملخص قراراتي
             </Link>
           )}

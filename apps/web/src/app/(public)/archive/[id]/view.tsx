@@ -9,6 +9,9 @@ import {
   ArrowSquareOut,
   CalendarBlank,
   MapPin,
+  Books,
+  FolderSimple,
+  Hash,
 } from '@phosphor-icons/react'
 import { DOCUMENTARY_SEAL_TEXT_AR } from '@traditional-medicine/shared'
 import { SOURCE_TYPE_LABELS_AR, WARNING_SEVERITY_LABELS_AR, type Attachment } from '@/lib/types'
@@ -18,6 +21,7 @@ import { LIVE } from '@/lib/mode'
 import { previewDetail, type PublicDetail, type PublicFile } from '@/lib/public-catalogue'
 import { CatalogueState, RecordArt, Trail } from '@/components/catalogue'
 import { Button, DocumentarySealBadge, Empty, RtlIcon, WarningCallout } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
 import '../archive.css'
 
 function Files({ files }: { files: PublicFile[] }) {
@@ -64,6 +68,7 @@ export default function RecordView({ id, record }: { id: string; record?: Public
             <Trail current="المادة غير متاحة" archive />
             <Empty title="المادة غير متاحة" description="لم نعثر على مادة منشورة بهذا الرابط.">
               <Link href="/archive" className="btn">
+                <Books size={19} aria-hidden />
                 العودة إلى الأرشيف
               </Link>
             </Empty>
@@ -77,6 +82,7 @@ export default function RecordView({ id, record }: { id: string; record?: Public
                   <div className="article-meta">
                     {primary && (
                       <Link href={'/archive?categoryId=' + primary.id + (sub ? '&subcategoryId=' + sub.id : '')}>
+                        <FolderSimple size={19} aria-hidden />
                         {primary.nameAr}
                         {sub ? '، ' + sub.nameAr : ''}
                       </Link>
@@ -115,6 +121,7 @@ export default function RecordView({ id, record }: { id: string; record?: Public
                   <div className="keywords">
                     {item.keywords.map((word) => (
                       <Link prefetch={false} key={word} href={'/archive?keyword=' + encodeURIComponent(word)}>
+                        <Hash size={16} aria-hidden />
                         {word}
                       </Link>
                     ))}
@@ -153,18 +160,20 @@ export default function RecordView({ id, record }: { id: string; record?: Public
                 <RecordArt item={item} />
                 <div className="actions">
                   <Button variant="secondary" onClick={copy}>
-                    <LinkSimple size={19} />
+                    <LinkSimple size={19} aria-hidden />
                     نسخ الرابط
                   </Button>
                   <Button variant="ghost" onClick={() => window.print()}>
-                    <Printer size={19} />
+                    <Printer size={19} aria-hidden />
                     طباعة
                   </Button>
                 </div>
                 {share && (
                   <label>
                     انسخ الرابط
-                    <input dir="ltr" value={share} readOnly onFocus={(e) => e.target.select()} />
+                    <FieldIcon icon={LinkSimple}>
+                      <input dir="ltr" value={share} readOnly onFocus={(e) => e.target.select()} />
+                    </FieldIcon>
                   </label>
                 )}
               </aside>

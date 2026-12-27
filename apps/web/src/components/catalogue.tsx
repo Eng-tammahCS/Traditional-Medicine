@@ -3,7 +3,7 @@ import Link, { useLinkStatus } from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { CaretRight, MagnifyingGlass, MapPin, Warning, BookOpen, Pause, Play } from '@phosphor-icons/react'
+import { ArrowClockwise, ArrowCounterClockwise, Books, CaretRight, House, MagnifyingGlass, MapPin, Warning, BookOpen, Pause, Play } from '@phosphor-icons/react'
 import { useSubjectMotion } from './use-subject-motion'
 import { INITIAL_HERITAGE_CATEGORIES } from '@traditional-medicine/shared'
 import { date, usePreview } from '@/lib/store'
@@ -42,8 +42,8 @@ export function CatalogueError({ status }: { status?: number }) {
           status === 429 ? 'طلبات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.' :
           'تعذّر الوصول إلى المواد المنشورة. تحقّق من الاتصال ثم أعد المحاولة.'}
       >
-        {invalid ? <Link className="btn" href="/archive">مسح المرشحات</Link> :
-          <Button onClick={() => window.location.reload()}>إعادة المحاولة</Button>}
+        {invalid ? <Link className="btn" href="/archive"><ArrowCounterClockwise size={19} aria-hidden />مسح المرشحات</Link> :
+          <Button onClick={() => window.location.reload()}><ArrowClockwise size={19} aria-hidden />إعادة المحاولة</Button>}
       </Empty>
     </div>
   )
@@ -52,11 +52,11 @@ export function CatalogueError({ status }: { status?: number }) {
 export function Trail({ current, archive = false }: { current: string; archive?: boolean }) {
   return (
     <nav className="crumbs public-trail" aria-label="مسار التنقل">
-      <Link href="/">الرئيسية</Link>
+      <Link href="/"><House size={18} aria-hidden />الرئيسية</Link>
       <RtlIcon icon={CaretRight} size={14} />
       {archive && (
         <>
-          <Link href="/archive">الأرشيف المعرفي</Link>
+          <Link href="/archive"><Books size={18} aria-hidden />الأرشيف المعرفي</Link>
           <RtlIcon icon={CaretRight} size={14} />
         </>
       )}
@@ -107,13 +107,13 @@ export function ArchiveSearch({
         type="search"
         name="q"
         aria-label="البحث في الأرشيف"
-        placeholder="ابحث عن نبات، مخطوط، أو مصطلح…"
+        placeholder="نبات، مخطوط، أو مصطلح…"
         value={term}
         maxLength={200}
         onChange={(e) => setTerm(e.target.value)}
       />
       <button className="btn" type="submit">
-        بحث
+        بحث <Forward />
       </button>
     </form>
   )
@@ -278,7 +278,7 @@ export function Recent({ entries }: { entries?: PublicCard[] }) {
         <Records rows={rows} />
       ) : (
         <Empty title="لا توجد مواد منشورة حاليًا">
-          <Link href="/subjects">استكشف التصنيفات</Link>
+          <Link href="/subjects" className="inline-link">استكشف التصنيفات <Forward /></Link>
         </Empty>
       )}
     </CatalogueState>

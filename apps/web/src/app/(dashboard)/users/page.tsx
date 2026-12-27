@@ -2,9 +2,14 @@
 
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, EyeSlash, PencilSimple, UserPlus } from '@phosphor-icons/react'
+import {
+  ArrowClockwise, CheckCircle, Envelope, Eye, EyeSlash, IdentificationBadge, LockKey,
+  PauseCircle, PencilSimple, UserCircle, UserPlus,
+} from '@phosphor-icons/react'
 import { ACCOUNT_ROLE_CODES, isAccountRoleCode } from '@traditional-medicine/shared'
 import { Button, Dialog, Empty, PageHeader, Skeleton } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
+import { Select } from '@/components/ui/select'
 import { api, send } from '@/lib/api'
 import { dirtyFields } from '@/features/management/dirty-fields'
 import {
@@ -131,32 +136,44 @@ function AccountEditor({ account, roles, close }: { account?: User; roles: reado
       <form className="stack" noValidate onSubmit={save} onChange={() => setError('')}>
         <label>
           الاسم الكامل
-          <input
-            name="fullName"
-            defaultValue={account?.fullName}
-            autoComplete="off"
-            required
-            maxLength={120}
-          />
+          <FieldIcon icon={UserCircle}>
+            <input
+              name="fullName"
+              placeholder="الاسم كما سيظهر في السجل"
+              defaultValue={account?.fullName}
+              autoComplete="off"
+              required
+              maxLength={120}
+            />
+          </FieldIcon>
         </label>
         <label>
           البريد الإلكتروني
-          <input
-            name="email"
-            type="email"
-            defaultValue={account?.email}
-            dir="ltr"
-            required
-            maxLength={254}
-            autoComplete="off"
-          />
+          <FieldIcon icon={Envelope}>
+            <input
+              name="email"
+              type="email"
+              placeholder="name@example.org"
+              defaultValue={account?.email}
+              dir="ltr"
+              required
+              maxLength={254}
+              autoComplete="off"
+            />
+          </FieldIcon>
         </label>
-        <label>
-          الدور
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)} disabled={lockRole}>
+        <div className={styles.selectField}>
+          <label htmlFor="account-role">الدور</label>
+          <Select
+            icon={IdentificationBadge}
+            id="account-role"
+            value={role}
+            onChange={(e) => setRole(e.target.value as Role)}
+            disabled={lockRole}
+          >
             {roleChoices(roles)}
-          </select>
-        </label>
+          </Select>
+        </div>
         {lockRole && <p className="muted">يمكن تغيير هذا الدور بعد تفعيل حساب مدير نظام آخر.</p>}
         {changingRole && (
           <label className={styles.checkbox} key={role}>
@@ -169,19 +186,23 @@ function AccountEditor({ account, roles, close }: { account?: User; roles: reado
           <div>
             <label htmlFor="initial-password">كلمة المرور الأولية</label>
             <div className={styles.password}>
-              <input
-                id="initial-password"
-                name="password"
-                dir="ltr"
-                autoComplete="new-password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                aria-describedby="password-note"
-              />
+              <FieldIcon icon={LockKey}>
+                <input
+                  id="initial-password"
+                  name="password"
+                  dir="ltr"
+                  placeholder="٨ أحرف على الأقل"
+                  autoComplete="new-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  aria-describedby="password-note"
+                />
+              </FieldIcon>
               <Button
                 variant="ghost"
                 type="button"
                 aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                aria-controls="initial-password"
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? <EyeSlash size={19} /> : <Eye size={19} />}
@@ -224,7 +245,10 @@ function Accounts() {
   if (live && (!roles.length || options.isError)) {
     return (
       <Empty title="تعذّر تحميل أدوار الحسابات">
-        <Button onClick={() => void options.refetch()} pending={options.isFetching}>إعادة المحاولة</Button>
+        <Button onClick={() => void options.refetch()} pending={options.isFetching}>
+          {!options.isFetching && <ArrowClockwise size={18} aria-hidden />}
+          إعادة المحاولة
+        </Button>
       </Empty>
     )
   }
@@ -271,7 +295,7 @@ function Accounts() {
     <div className="stack">
       <PageHeader title="حسابات المستخدمين" description="لكل مستخدم دور واحد يحدّد صلاحياته داخل المنصة.">
         <Button onClick={() => setEditing('new')}>
-          <UserPlus size={19} />
+          <UserPlus size={19} aria-hidden />
           إنشاء حساب
         </Button>
       </PageHeader>
@@ -283,10 +307,10 @@ function Accounts() {
           active={filtered}
           reset={reset}
         >
-          <select aria-label="الدور" value={role} onChange={(e) => setRole(e.target.value)}>
+          <Select icon={IdentificationBadge} aria-label="الدور" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="">كل الأدوار</option>
             {roleChoices(roles)}
-          </select>
+          </Select>
           <ActiveFilter value={active} onChange={setActive} />
         </Filters>
         <Records
@@ -316,7 +340,7 @@ function Accounts() {
               cell: (u) => (
                 <div className={styles.rowActions}>
                   <Button variant="ghost" aria-label={'تعديل ' + u.fullName} onClick={() => setEditing(u)}>
-                    <PencilSimple size={18} />
+                    <PencilSimple size={18} aria-hidden />
                     تعديل
                   </Button>
                   <Button
@@ -326,6 +350,7 @@ function Accounts() {
                     title={lastAdmin(data.users, u) ? 'يلزم بقاء مدير نظام مفعّل واحد على الأقل.' : undefined}
                     onClick={() => setChanging(u)}
                   >
+                    {u.isActive ? <PauseCircle size={18} aria-hidden /> : <CheckCircle size={18} aria-hidden />}
                     {u.isActive ? 'تعطيل' : 'تفعيل'}
                   </Button>
                 </div>

@@ -1,8 +1,12 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { CheckCircle, MagnifyingGlass, PauseCircle, X } from '@phosphor-icons/react'
+import {
+  ArrowCounterClockwise, CheckCircle, FloppyDisk, MagnifyingGlass, PauseCircle, ToggleRight, X,
+} from '@phosphor-icons/react'
 import { Button, Dialog, Empty, Pagination } from '@/components/ui'
+import { FieldIcon } from '@/components/ui/field-icon'
+import { Select } from '@/components/ui/select'
 import { useLibrary } from '@/lib/store'
 import { normalizeArabicText } from '@/lib/types'
 import styles from './management.module.css'
@@ -40,19 +44,20 @@ export function Filters({
   return (
     <div className={styles.filters} role="search" aria-label={label}>
       <label className={styles.search}>
-        <MagnifyingGlass size={19} aria-hidden />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-          aria-label={label}
-          placeholder={label}
-        />
+        <FieldIcon icon={MagnifyingGlass}>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            aria-label={label}
+            placeholder={label}
+          />
+        </FieldIcon>
       </label>
       {children}
       {active && (
         <Button variant="ghost" onClick={reset}>
-          <X size={17} />
+          <X size={17} aria-hidden />
           مسح المرشحات
         </Button>
       )}
@@ -82,6 +87,7 @@ export function Records<T extends { id: string }>({
     return reset ? (
       <Empty title="لا توجد نتائج مطابقة" description="جرّب كلمات أخرى أو أزل بعض المرشحات.">
         <Button variant="secondary" onClick={reset}>
+          <ArrowCounterClockwise size={18} aria-hidden />
           عرض الكل
         </Button>
       </Empty>
@@ -134,11 +140,11 @@ export function ActiveState({ active }: { active: boolean }) {
 
 export function ActiveFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
-    <select value={value} aria-label="حالة التفعيل" onChange={(e) => onChange(e.target.value)}>
+    <Select icon={ToggleRight} value={value} aria-label="حالة التفعيل" onChange={(e) => onChange(e.target.value)}>
       <option value="">كل الحالات</option>
       <option value="active">مفعّل</option>
       <option value="inactive">معطّل</option>
-    </select>
+    </Select>
   )
 }
 
@@ -170,9 +176,11 @@ export function Confirm({
         <p>{description}</p>
         <div className="actions">
           <Button variant={danger ? 'danger' : 'primary'} pending={pending} onClick={onConfirm}>
+            {!pending && (danger ? <PauseCircle size={19} aria-hidden /> : <CheckCircle size={19} aria-hidden />)}
             {action}
           </Button>
           <Button variant="secondary" disabled={pending} onClick={onClose}>
+            <X size={17} aria-hidden />
             إلغاء
           </Button>
         </div>
@@ -202,9 +210,11 @@ export function FormActions({
       )}
       <div className="actions">
         <Button type="submit" pending={pending || busy}>
+          {!pending && !busy && <FloppyDisk size={18} aria-hidden />}
           {label}
         </Button>
         <Button type="button" variant="secondary" disabled={pending || busy} onClick={onClose}>
+          <X size={17} aria-hidden />
           إلغاء
         </Button>
       </div>

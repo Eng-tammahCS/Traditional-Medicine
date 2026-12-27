@@ -2,7 +2,13 @@
 import { useState, useRef, useEffect, useTransition, type FormEvent } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { FadersHorizontal, X, FunnelSimple } from '@phosphor-icons/react'
+import {
+  ArrowCounterClockwise, ArrowsClockwise, BookOpenText, Books, CalendarBlank, CaretDown,
+  FadersHorizontal, FolderSimple, FunnelSimple, FunnelSimpleX, Hash, MapPin,
+  Plus, SortAscending, TreeStructure, X,
+} from '@phosphor-icons/react'
+import { FieldIcon } from '@/components/ui/field-icon'
+import { Select } from '@/components/ui/select'
 import { usePreview } from '@/lib/store'
 import { SOURCE_TYPE_LABELS_AR } from '@/lib/types'
 import { api } from '@/lib/api'
@@ -69,46 +75,53 @@ function FilterForm({ active, apply, initial }: FilterProps) {
     <form className="archive-filter" onSubmit={submit}>
       <label>
         التصنيف الرئيسي
-        <select {...field('categoryId')}>
+        <Select icon={FolderSimple} aria-label="التصنيف الرئيسي" {...field('categoryId')}>
           <option value="">جميع التصنيفات</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nameAr}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {children.length > 0 && (
         <label>
           التصنيف الفرعي
-          <select {...field('subcategoryId')}>
+          <Select icon={TreeStructure} aria-label="التصنيف الفرعي" {...field('subcategoryId')}>
             <option value="">جميع الفروع</option>
             {children.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nameAr}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       <label>
         الكلمة المفتاحية
-        <input maxLength={100} {...field('keyword')} placeholder="مثل الورد" />
+        <FieldIcon icon={Hash}>
+          <input maxLength={100} {...field('keyword')} placeholder="مثل الورد" />
+        </FieldIcon>
       </label>
       <label>
         نوع المصدر
-        <select {...field('sourceType')}>
+        <Select icon={Books} aria-label="نوع المصدر" {...field('sourceType')}>
           <option value="">جميع الأنواع</option>
           {Object.entries(SOURCE_TYPE_LABELS_AR).map(([type, label]) => (
             <option key={type} value={type}>
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         المصدر
-        <select {...field('sourceId')} disabled={LIVE && !first && additional.isPending}>
+        <Select
+          icon={BookOpenText}
+          aria-label="المصدر"
+          {...field('sourceId')}
+          disabled={LIVE && !first && additional.isPending}
+        >
           <option value="">جميع المصادر</option>
           {draft.sourceId && !sources.some((s) => s.id === draft.sourceId) && (
             <option value={draft.sourceId} disabled>مصدر غير متاح</option>
@@ -118,35 +131,45 @@ function FilterForm({ active, apply, initial }: FilterProps) {
               {s.title}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {LIVE && additional.isError && (
         <div role="alert">
           تعذّر تحميل المصادر.
           <Button type="button" variant="ghost" onClick={() => void additional.fetchNextPage()}>
+            <ArrowsClockwise size={18} aria-hidden />
             إعادة المحاولة
           </Button>
         </div>
       )}
       {LIVE && !additional.isError && (more || additional.isFetching) && (
-        <Button type="button" variant="ghost" disabled={additional.isFetching}
+        <Button type="button" variant="ghost" pending={additional.isFetching}
           onClick={() => void additional.fetchNextPage()}>
+          {!additional.isFetching && <Plus size={18} aria-hidden />}
           {additional.isFetching ? 'جارٍ تحميل المصادر…' : 'تحميل المزيد من المصادر'}
         </Button>
       )}
       <label>
         المنطقة أو السياق
-        <input maxLength={200} {...field('region')} placeholder="مثل بلاد الشام" />
+        <FieldIcon icon={MapPin}>
+          <input maxLength={200} {...field('region')} placeholder="مثل بلاد الشام" />
+        </FieldIcon>
       </label>
       <details open={!!(active.from || active.to)}>
-        <summary>فترة التوثيق</summary>
+        <summary className="disclosure">
+          <CalendarBlank size={19} aria-hidden /> فترة التوثيق <CaretDown size={17} aria-hidden />
+        </summary>
         <label>
           من تاريخ
-          <input type="date" {...field('from')} />
+          <FieldIcon icon={CalendarBlank}>
+            <input type="date" {...field('from')} />
+          </FieldIcon>
         </label>
         <label>
           إلى تاريخ
-          <input type="date" {...field('to')} />
+          <FieldIcon icon={CalendarBlank}>
+            <input type="date" {...field('to')} />
+          </FieldIcon>
         </label>
       </details>
       {error && (
@@ -154,12 +177,16 @@ function FilterForm({ active, apply, initial }: FilterProps) {
           {error}
         </p>
       )}
-      <Button type="submit">تطبيق التصفية</Button>
+      <Button type="submit">
+        <FunnelSimple size={18} aria-hidden />
+        تطبيق التصفية
+      </Button>
       <Button
         type="button"
         variant="ghost"
         onClick={() => apply({ ...blank, q: active.q, sort: active.sort })}
       >
+        <FunnelSimpleX size={18} aria-hidden />
         مسح المرشحات
       </Button>
     </form>
@@ -230,7 +257,7 @@ export default function ArchiveView({ initial }: { initial?: ArchiveData }) {
       <div className="catalogue-tools">
         <ArchiveSearch key={query} initial={active.q} onSearch={(q) => change({ ...active, q })} />
         <Button className="filter-toggle" variant="secondary" onClick={() => setOpen(true)}>
-          <FadersHorizontal size={19} />
+          <FadersHorizontal size={19} aria-hidden />
           تصفية
         </Button>
       </div>
@@ -251,11 +278,16 @@ export default function ArchiveView({ initial }: { initial?: ArchiveData }) {
               <h2 aria-live="polite">{pending ? 'جارٍ البحث…' : amount(total)}</h2>
               <label>
                 الترتيب
-                <select value={active.sort} onChange={(e) => change({ ...active, sort: e.target.value })}>
+                <Select
+                  icon={SortAscending}
+                  aria-label="الترتيب"
+                  value={active.sort}
+                  onChange={(e) => change({ ...active, sort: e.target.value })}
+                >
                   <option value="newest">الأحدث نشرًا</option>
                   <option value="oldest">الأقدم نشرًا</option>
                   <option value="title">العنوان أبجديًا</option>
-                </select>
+                </Select>
               </label>
             </div>
             {chips.length > 0 && (
@@ -273,10 +305,13 @@ export default function ArchiveView({ initial }: { initial?: ArchiveData }) {
                     aria-label={'إزالة ' + chip(key)}
                   >
                     {chip(key)}
-                    <X size={14} />
+                    <X size={15} aria-hidden />
                   </button>
                 ))}
-                <button onClick={() => change(blank)}>مسح الكل</button>
+                <button onClick={() => change(blank)}>
+                  <ArrowCounterClockwise size={16} aria-hidden />
+                  مسح الكل
+                </button>
               </div>
             )}
             {rows.length ? (
@@ -294,7 +329,10 @@ export default function ArchiveView({ initial }: { initial?: ArchiveData }) {
                 title="لم نعثر على مواد مطابقة"
                 description="جرّب عبارة أقصر أو أزل بعض المرشحات لتوسيع البحث."
               >
-                <Button onClick={() => change(blank)}>عرض كل المواد</Button>
+                <Button onClick={() => change(blank)}>
+                  <Books size={18} aria-hidden />
+                  عرض كل المواد
+                </Button>
               </Empty>
             )}
           </section>
